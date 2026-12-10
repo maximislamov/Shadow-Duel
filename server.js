@@ -9,7 +9,7 @@ const SIM = require('./public/sim.js');
 const PORT = Number(process.env.PORT) || 3000;
 const PUB = path.join(__dirname, 'public');
 const TICK = 1000 / 60;
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'application/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json' };
 const rooms = new Map();
 const MAX_ROOMS = 500, GRACE = 20000, PAUSE_BUDGET = 30000, MAX_CLIENTS = 2000, IP_WS = 12, IP_CREATES = 8;
 const ipConns = new Map(), ipCreates = new Map();

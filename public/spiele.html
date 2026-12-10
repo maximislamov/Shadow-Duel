@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Maxims Spiele</title>
+<meta name="description" content="Shadow Duel und Stadt Tycoon 3D direkt im Browser spielen.">
+<meta property="og:title" content="Maxims Spiele">
+<meta property="og:description" content="Shadow Duel und Stadt Tycoon 3D direkt im Browser spielen.">
+<meta property="og:image" content="https://maximislamov.github.io/Shadow-Duel/hub/shadow.jpg">
+<meta name="theme-color" content="#120a08">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#120a08;color:#f3e9dc;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:radial-gradient(1200px 600px at 50% -10%,#3a1d10 0%,#120a08 60%);padding:max(24px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(32px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{text-align:center;margin:12px auto 28px;max-width:900px}
+h1{margin:0;font-size:clamp(30px,6vw,48px);letter-spacing:2px}
+header p{margin:8px 0 0;color:#c9b6a3;font-size:17px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:22px;max-width:920px;margin:0 auto}
+a.card{display:flex;flex-direction:column;text-decoration:none;color:inherit;background:#1d110c;border:1px solid rgba(255,170,90,.22);border-radius:16px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform .15s,border-color .15s}
+a.card:hover,a.card:focus-visible{transform:translateY(-3px);border-color:#ff9a4f;outline:none}
+a.card img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#2a1810}
+.body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+h2{margin:0;font-size:22px}
+.body p{margin:0;color:#c9b6a3;font-size:15px;line-height:1.45;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;padding:3px 9px;border-radius:999px;background:#2c1a12;border:1px solid #5a3a28;color:#e8d6c4}
+.play{margin-top:6px;display:block;text-align:center;padding:12px;border-radius:10px;font-weight:700;font-size:17px;background:linear-gradient(#ff9a4f,#e0662a);color:#1a0d07}
+.city .play{background:linear-gradient(#7fd38b,#3f9e52);color:#08200d}
+.city{border-color:rgba(127,211,139,.25)}
+.city:hover,.city:focus-visible{border-color:#7fd38b!important}
+footer{text-align:center;color:#8f7a68;font-size:13px;margin-top:28px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Maxims Spiele</h1>
+  <p>Direkt im Browser spielen, auf PC, iPhone und iPad. Keine Installation nötig.</p>
+</header>
+<main>
+  <a class="card" href="https://maximislamov.github.io/Shadow-Duel/">
+    <img src="hub/shadow.jpg" alt="Shadow Duel Startbildschirm" width="640" height="360">
+    <div class="body">
+      <h2>Shadow Duel</h2>
+      <p>Schatten-Kampfspiel: 1 gegen 1 online mit Freunden per Lobby-Link oder gegen einen Bot in vier Stufen.</p>
+      <div class="tags"><span>Kampf</span><span>Multiplayer</span><span>Bot</span></div>
+      <span class="play">Spielen</span>
+    </div>
+  </a>
+  <a class="card city" href="https://maximislamov.github.io/stadt-tycoon-3d/">
+    <img src="hub/stadt.jpg" alt="Stadt Tycoon 3D Spielszene" width="640" height="360">
+    <div class="body">
+      <h2>Stadt Tycoon 3D</h2>
+      <p>Idle-Stadtspiel in 3D: Läden bauen, ausbauen und deine Stadt wachsen lassen.</p>
+      <div class="tags"><span>Tycoon</span><span>3D</span><span>Idle</span></div>
+      <span class="play">Spielen</span>
+    </div>
+  </a>
+</main>
+<footer>Tipp: Shadow Duel im Querformat spielen.</footer>
+</body>
+</html>
