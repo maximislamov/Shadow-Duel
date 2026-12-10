@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const SIM = window.SIM;
+  const AI = window.AI;
   const TICK = 1000 / 60, GRACE = 20000, PAUSE_BUDGET = 30000;
   const LIVE = { countdown: 1, fight: 1, roundEnd: 1, matchEnd: 1 };
   const ICE = {
@@ -13,6 +14,44 @@
   const PREFIX = 'sd2-';
   function cleanName(n) {
     return (typeof n === 'string' ? n : '').replace(/[^\p{L}\p{N} _\-.]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Kämpfer';
+  }
+  function startLocalRoomLoop(room, sendSnapshot, onMatchEnd, pauseWhenHidden, bot) {
+    let last = performance.now(), acc = 0;
+    const reset = () => { last = performance.now(); acc = 0; };
+    if (pauseWhenHidden) document.addEventListener('visibilitychange', reset);
+    const timer = setInterval(() => {
+      if (room.closed || room.paused || (pauseWhenHidden && document.hidden)) {
+        reset(); return;
+      }
+      const now = performance.now();
+      acc += now - last; last = now;
+      let n = 0;
+      while (acc >= TICK && n < 6) {
+        acc -= TICK; n++;
+        room.fr++;
+        if (bot && room.G.phase === 'fight') {
+          const F = room.G.f[1], r = bot.think(room.G, 1);
+          F.hold = r.hold;
+          if (r.press && F.buf.length < 6) F.buf.push({ k: r.press, t: room.G.tick });
+        }
+        try { SIM.step(room.G); } catch { SIM.toLobby(room.G); }
+        if (room.G.ev.length) { room.ev.push(...room.G.ev); room.G.ev.length = 0; }
+        if (room.G.phase !== room.lastPhase) {
+          room.lastPhase = room.G.phase;
+          if (room.G.phase === 'matchEnd') onMatchEnd();
+        }
+        if ((room.G.phase === 'lobby' || room.G.phase === 'matchEnd') && !room.ev.length && room.fr % 30) continue;
+        const snap = SIM.pack(room.G);
+        snap.n = room.fr;
+        if (room.ev.length) { snap.e = room.ev; room.ev = []; }
+        sendSnapshot(snap);
+      }
+      if (acc > TICK * 6) acc = 0;
+    }, 8);
+    return () => {
+      clearInterval(timer);
+      if (pauseWhenHidden) document.removeEventListener('visibilitychange', reset);
+    };
   }
   function mkCode() {
     const c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -28,7 +67,7 @@
 
   window.createP2PSocket = function createP2PSocket() {
     let peer = null, guestConn = null, hostConn = null, mode = null;
-    let tickId = 0, graceId = 0, connectTimer = 0, closed = false;
+    let stopTicks = null, graceId = 0, connectTimer = 0, closed = false;
     let room = null;
 
     const sock = {
@@ -56,7 +95,8 @@
         if (closed) return;
         closed = true;
         sock.readyState = 3;
-        clearInterval(tickId); clearInterval(graceId); clearTimeout(connectTimer);
+        if (stopTicks) stopTicks();
+        clearInterval(graceId); clearTimeout(connectTimer);
         if (guestConn) { try { guestConn.close(); } catch {} guestConn = null; }
         if (hostConn) { try { hostConn.close(); } catch {} hostConn = null; }
         if (peer) { try { peer.destroy(); } catch {} peer = null; }
@@ -161,29 +201,10 @@
         if (closed) return;
         emitLocal({ t: 'joined', room: code, you: 0, token: hostTok });
         sendLobby();
-        let last = performance.now(), acc = 0;
-        tickId = setInterval(() => {
-          if (closed || !room || room.paused) { last = performance.now(); return; }
-          const now = performance.now();
-          acc += now - last; last = now;
-          let n = 0;
-          while (acc >= TICK && n < 6) {
-            acc -= TICK; n++;
-            room.fr++;
-            try { SIM.step(room.G); } catch { SIM.toLobby(room.G); }
-            if (room.G.ev.length) { room.ev.push(...room.G.ev); room.G.ev.length = 0; }
-            if (room.G.phase !== room.lastPhase) {
-              room.lastPhase = room.G.phase;
-              if (room.G.phase === 'matchEnd') { room.players.forEach(o => o && (o.ready = false)); sendLobby(); }
-            }
-            if ((room.G.phase === 'lobby' || room.G.phase === 'matchEnd') && !room.ev.length && room.fr % 30) continue;
-            const snap = SIM.pack(room.G);
-            snap.n = room.fr;
-            if (room.ev.length) { snap.e = room.ev; room.ev = []; }
-            broadcast(snap);
-          }
-          if (acc > TICK * 6) acc = 0;
-        }, 8);
+        stopTicks = startLocalRoomLoop(room, broadcast, () => {
+          room.players.forEach(o => o && (o.ready = false));
+          sendLobby();
+        }, false, null);
         graceId = setInterval(() => {
           if (closed || !room) return;
           const now = Date.now(), g = room.players[1];
@@ -298,6 +319,100 @@
       });
     }
 
+    setTimeout(() => {
+      if (closed) return;
+      sock.readyState = 1;
+      if (sock.onopen) sock.onopen();
+    }, 0);
+    return sock;
+  };
+  window.createBotSocket = function createBotSocket(level) {
+    let closed = false, stopTicks = null, room = null;
+    const sock = {
+      readyState: 0,
+      onopen: null,
+      onmessage: null,
+      onclose: null,
+      send(raw) {
+        if (closed) return;
+        let m;
+        try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return; }
+        if (!room) {
+          if (m.t === 'create') startBot(m.name);
+        } else handleBotMsg(m);
+      },
+      close(code = 1000, reason = '') {
+        if (closed) return;
+        closed = true;
+        if (room) room.closed = true;
+        if (stopTicks) stopTicks();
+        sock.readyState = 3;
+        if (sock.onclose) sock.onclose({ code, reason });
+      }
+    };
+
+    function emitLocal(obj) {
+      if (closed || !sock.onmessage) return;
+      sock.onmessage({ data: typeof obj === 'string' ? obj : JSON.stringify(obj) });
+    }
+    function broadcast(obj) { emitLocal(obj); }
+    function sendLobby() {
+      broadcast({
+        t: 'lobby', room: room.id, phase: room.G.phase, mw: room.G.mw,
+        wins: room.G.f.map(f => f.wins), paused: room.paused,
+        players: room.players.map(p => p ? { name: p.name, ready: p.ready, dc: !!p.dc } : null)
+      });
+    }
+    function startBot(name) {
+      if (typeof AI !== 'object' || typeof AI.create !== 'function') {
+        emitLocal({ t: 'error', code: 'noai', msg: 'Bot konnte nicht geladen werden.' });
+        return;
+      }
+      const selected = AI.LEVELS.indexOf(level) >= 0 ? level : 'weak';
+      room = {
+        id: 'BOT', G: SIM.newGame(), fr: 0, ev: [], lastPhase: 'lobby', paused: false, closed: false,
+        players: [{ name: cleanName(name), ready: false }, { name: `Bot (${AI.LABELS[selected]})`, ready: true }]
+      };
+      emitLocal({ t: 'joined', room: room.id, you: 0, bot: true, level: selected });
+      sendLobby();
+      SIM.startMatch(room.G);
+      room.lastPhase = room.G.phase;
+      sendLobby();
+      const bot = AI.create(selected, (Math.random() * 4294967296) >>> 0);
+      stopTicks = startLocalRoomLoop(room, broadcast, () => {
+        room.players[0].ready = false;
+        sendLobby();
+      }, true, bot);
+    }
+    function handleBotMsg(m) {
+      if (!room || !m || typeof m !== 'object') return;
+      switch (m.t) {
+        case 'ready':
+          if (room.G.phase === 'lobby' || room.G.phase === 'matchEnd') {
+            SIM.startMatch(room.G);
+            room.players[0].ready = false;
+            room.players[1].ready = true;
+            room.lastPhase = room.G.phase;
+            sendLobby();
+          }
+          break;
+        case 'in':
+          if (typeof m.h === 'number' && Number.isFinite(m.h)) room.G.f[0].hold = (m.h | 0) & 15;
+          break;
+        case 'pr': {
+          if (typeof m.k !== 'string' || 'pkws'.indexOf(m.k) < 0 || m.k.length !== 1) return;
+          const F = room.G.f[0];
+          if (F.buf.length < 6) F.buf.push({ k: m.k, t: room.G.tick });
+          break;
+        }
+        case 'leave':
+          sock.close();
+          break;
+        case 'ping':
+          if (typeof m.c === 'number') emitLocal({ t: 'pong', c: m.c });
+          break;
+      }
+    }
     setTimeout(() => {
       if (closed) return;
       sock.readyState = 1;

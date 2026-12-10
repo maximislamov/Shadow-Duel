@@ -19,6 +19,16 @@
     <input id="name" maxlength="16" placeholder="z.B. Shadow" autocomplete="off">
     <button id="btnJoin" class="primary hidden">Lobby beitreten</button>
     <button id="btnCreate" class="primary">Neue Lobby erstellen</button>
+    <button id="btnBot" class="secondary">Gegen Bot spielen</button>
+    <div id="botPick" class="hidden">
+      <label>Schwierigkeit</label>
+      <div class="bot-grid">
+        <button class="bot-level" data-level="weak">Schwach</button>
+        <button class="bot-level" data-level="medium">Mittel</button>
+        <button class="bot-level" data-level="strong">Stark</button>
+        <button class="bot-level" data-level="expert">Sehr stark</button>
+      </div>
+    </div>
     <div id="homeErr" class="err"></div>
   </div>
 
@@ -56,6 +66,7 @@
     <button id="btnRematch" class="primary">Revanche</button>
     <div id="rematchInfo" class="sub"></div>
     <button id="btnLeave2" class="secondary">Lobby verlassen</button>
+    <button id="btnBotLevel" class="secondary hidden">Schwierigkeit ändern</button>
   </div>
 </div>
 
@@ -78,6 +89,7 @@
 <div id="rotate"><div><svg class="rot" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#ff9a4f" stroke-width="3"><rect x="20" y="6" width="24" height="44" rx="4"/><circle cx="32" cy="43" r="2" fill="#ff9a4f"/><path d="M50 30a20 20 0 0 1-8 22M42 52l1-7M42 52l7-1" stroke-linecap="round"/></svg>Bitte das Handy ins Querformat drehen</div></div>
 <script src="sim.js"></script>
 <script src="peerjs.min.js"></script>
+<script src="ai.js"></script>
 <script src="p2p.js"></script>
 <script src="game.js"></script>
 </body>

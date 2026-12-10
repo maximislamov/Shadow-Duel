@@ -19,6 +19,11 @@ button.primary{display:block;width:100%;margin-top:12px;background:linear-gradie
 button.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #7a2a0b}
 button.primary.on{background:linear-gradient(#5fd068,#2f9a3a);box-shadow:0 4px 0 #185a1f}
 button.secondary{display:block;width:100%;margin-top:8px;background:#3a2318;color:#fff}
+#botPick{margin-top:10px;text-align:left}
+#botPick label{margin:0 0 6px}
+.bot-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button.bot-level{min-height:44px;padding:9px 8px;background:#271811;border:1px solid #67412a;color:#fff;font-size:16px}
+button.bot-level.selected{border-color:#ff9a4f;background:#4b2b1a;box-shadow:0 0 0 1px #ff9a4f}
 .hidden{display:none!important}
 .err{color:#ff6b5b;min-height:20px;margin-top:10px}
 .link{display:flex;gap:8px}
@@ -60,5 +65,5 @@ body.touch .keysHelp,body:not(.touch) .touchHelp{display:none}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 #rotate{display:none;position:fixed;inset:0;background:#0a0504;color:#fff;font-size:20px;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:10}
 @media (orientation:portrait) and (pointer:coarse){#rotate.game{display:flex}}
-@media (max-height:500px){.panel{padding:14px 18px}h1{font-size:32px}h2{font-size:22px}.slots{margin:8px 0}}
+@media (max-height:500px){.panel{padding:14px 18px}h1{font-size:32px}h2{font-size:22px}.slots{margin:8px 0}#home{padding:8px 14px;max-height:98dvh}#home h1{font-size:28px;letter-spacing:4px}#home .sub{margin:2px 0 6px;font-size:13px}#home label{margin-bottom:2px}#home input{padding:7px 10px;font-size:16px}#home button{font-size:16px}#home button.primary{margin-top:7px;padding:8px 12px}#home button.secondary{margin-top:5px;padding:8px 12px}#botPick{margin-top:5px}.bot-grid{gap:5px}#home .err{min-height:16px;margin-top:4px}}
 button:disabled{opacity:.45;filter:grayscale(.6);cursor:not-allowed;box-shadow:none;animation:none}

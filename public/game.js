@@ -8,7 +8,7 @@
   const $ = id => document.getElementById(id);
 
   // ---------- state ----------
-  let ws = null, you = -1, roomId = null, lobby = null, myName = '';
+  let ws = null, you = -1, roomId = null, lobby = null, myName = '', botLevel = null, botMode = false;
   let snaps = [], baseT = null, ping = 0, connected = false, reconnectTries = 0;
   let held = 0, announce = null, shake = 0, particles = [], ghostHp = [1, 1];
   const disp = [null, null], labLift = [0, 0];
@@ -32,6 +32,18 @@
     }
   }
   $('btnCreate').onclick = () => { unlockAudio(); resetZoom(); myName = getName(); connect(() => send({ t: 'create', name: myName })); };
+  const botPick = $('botPick'), savedBotLevel = localStorage.getItem('sd_bot_level');
+  function selectBotLevel(level) {
+    unlockAudio(); resetZoom(); myName = getName(); botLevel = level;
+    localStorage.setItem('sd_bot_level', level);
+    document.querySelectorAll('#botPick [data-level]').forEach(b => b.classList.toggle('selected', b.dataset.level === level));
+    connect(() => send({ t: 'create', name: myName }));
+  }
+  $('btnBot').onclick = () => botPick.classList.toggle('hidden');
+  document.querySelectorAll('#botPick [data-level]').forEach(b => {
+    b.classList.toggle('selected', b.dataset.level === savedBotLevel);
+    b.onclick = () => selectBotLevel(b.dataset.level);
+  });
   const tokKey = r => 'sd_tok_' + r;
   function joinMsg(r) { return { t: 'join', room: r, name: myName, token: sessionStorage.getItem(tokKey(r)) || undefined }; }
   $('btnJoin').onclick = () => { unlockAudio(); resetZoom(); myName = getName(); connect(() => send(joinMsg(urlRoom))); };
@@ -48,15 +60,25 @@
   }
   $('btnReady').onclick = () => { unlockAudio(); resetZoom(); send({ t: 'ready' }); };
   $('btnRematch').onclick = () => { unlockAudio(); resetZoom(); send({ t: 'ready' }); };
+  function restoreBotControls() {
+    $('btnRematch').textContent = 'Revanche';
+    $('btnLeave2').textContent = 'Lobby verlassen';
+    $('btnBotLevel').classList.add('hidden');
+  }
   function leaveLobby() {
     if (roomId) sessionStorage.removeItem(tokKey(roomId));
-    if (ws) { send({ t: 'leave' }); connected = false; const w = ws; ws = null; w.onclose = null; w.close(); }
-    roomId = null; you = -1; lobby = null; snaps = []; baseT = null;
+    if (ws) { const w = ws; w.onclose = null; send({ t: 'leave' }); connected = false; ws = null; w.close(); }
+    roomId = null; you = -1; lobby = null; snaps = []; baseT = null; botLevel = null; botMode = false;
     history.replaceState(null, '', location.pathname);
     $('btnJoin').classList.add('hidden'); $('btnCreate').classList.replace('secondary', 'primary');
+    botPick.classList.add('hidden'); restoreBotControls();
     show('home');
   }
   $('btnLeave').onclick = leaveLobby; $('btnLeave2').onclick = leaveLobby;
+  $('btnBotLevel').onclick = () => {
+    leaveLobby();
+    botPick.classList.remove('hidden');
+  };
   if (innerHeight <= 500) document.querySelector('.keysHelp').removeAttribute('open');
 
   let toastT = 0;
@@ -99,9 +121,11 @@
       const wins = lobby.wins || (last ? [last.f[0][11], last.f[1][11]] : [0, 0]);
       $('resSub').textContent = `${lobby.players[0] ? lobby.players[0].name : '?'} ${wins[0]} : ${wins[1]} ${lobby.players[1] ? lobby.players[1].name : '?'}`;
       $('btnRematch').classList.toggle('on', !!(me && me.ready));
-      $('btnRematch').textContent = me && me.ready ? 'Revanche angefragt ✔' : 'Revanche';
-      $('btnRematch').disabled = !!lobby.paused;
-      $('rematchInfo').textContent = lobby.paused && op ? `Warte auf ${op.name} (Verbindung unterbrochen)…` : op && op.ready ? `${op.name} will eine Revanche!` : me && me.ready ? 'Warte auf Gegner…' : '';
+      $('btnRematch').textContent = botMode ? 'Nochmal' : me && me.ready ? 'Revanche angefragt ✔' : 'Revanche';
+      $('btnRematch').disabled = botMode ? false : !!lobby.paused;
+      $('btnLeave2').textContent = botMode ? 'Hauptmenü' : 'Lobby verlassen';
+      $('btnBotLevel').classList.toggle('hidden', !botMode);
+      $('rematchInfo').textContent = botMode ? '' : lobby.paused && op ? `Warte auf ${op.name} (Verbindung unterbrochen)…` : op && op.ready ? `${op.name} will eine Revanche!` : me && me.ready ? 'Warte auf Gegner…' : '';
       setTimeout(() => { if (lobby && lobby.phase === 'matchEnd') show('result'); }, 900);
     } else show(null);
   }
@@ -111,13 +135,17 @@
   function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
   function connect(onOpen) {
     if (ws && ws.readyState <= 1) { if (ws.readyState === 1) onOpen(); return; }
-    ws = useP2P && window.createP2PSocket ? window.createP2PSocket() : new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    ws = botLevel && window.createBotSocket ? window.createBotSocket(botLevel) : useP2P && window.createP2PSocket ? window.createP2PSocket() : new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
     ws.onopen = () => { connected = true; lastPong = performance.now(); onOpen(); };
     ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } onMsg(m); };
     ws.onclose = e => {
       const wasIn = (connected || reconnectTries > 0) && roomId;
       connected = false; ws = null;
-      if (e.code === 1013) {
+      if (botLevel) {
+        roomId = null; you = -1; lobby = null; snaps = []; reconnectTries = 0; botLevel = null; botMode = false;
+        history.replaceState(null, '', location.pathname);
+        restoreBotControls(); show('home');
+      } else if (e.code === 1013) {
         const rid = roomId;
         $('homeErr').textContent = e.reason === 'ip' ? 'Zu viele Verbindungen von deinem Netzwerk. Schließe andere Tabs und versuche es gleich nochmal.' : 'Server ist gerade voll. Bitte gleich nochmal versuchen.';
         roomId = null; you = -1; lobby = null; snaps = []; reconnectTries = 0; show('home');
@@ -145,9 +173,12 @@
   function onMsg(m) {
     switch (m.t) {
       case 'joined':
-        you = m.you; roomId = m.room; reconnectTries = 0; $('homeErr').textContent = '';
+        you = m.you; roomId = m.room; reconnectTries = 0; botMode = !!m.bot; $('homeErr').textContent = '';
         if (m.token) sessionStorage.setItem(tokKey(m.room), m.token);
-        history.replaceState(null, '', `${location.pathname}?room=${roomId}`);
+        if (m.bot) {
+          botLevel = m.level || botLevel;
+          sessionStorage.removeItem(tokKey(m.room));
+        } else history.replaceState(null, '', `${location.pathname}?room=${roomId}`);
         break;
       case 'lobby':
         if (lobby && lobby.paused && !m.paused) { baseT = null; jit = 8; DELAY = 60; snaps = []; }
@@ -639,7 +670,7 @@
     const vign = ctx.createRadialGradient(640, 360, 300, 640, 360, 800);
     vign.addColorStop(0, 'rgba(0,0,0,0)'); vign.addColorStop(1, 'rgba(0,0,0,.45)');
     ctx.fillStyle = vign; ctx.fillRect(0, 0, W, H);
-    $('net').textContent = connected ? `Ping ${ping} ms${roomId ? ' · Lobby ' + roomId : ''}` : '';
+    $('net').textContent = !connected ? '' : botMode ? `Bot: ${AI.LABELS[botLevel] || AI.LABELS.weak}` : `Ping ${ping} ms${roomId ? ' · Lobby ' + roomId : ''}`;
   }
   requestAnimationFrame(frame);
   updateUI();
