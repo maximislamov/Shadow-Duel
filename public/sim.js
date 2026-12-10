@@ -386,7 +386,8 @@
     G.phase = 'roundEnd'; G.pt = C.RE; G.rw = w;
     if (w >= 0) G.f[w].wins++;
     for (const F of G.f) if (F.hp <= 0) { F.s = 'ko'; F.st = 0; F.vy = Math.max(F.vy, 7); F.vx = -F.f * 6; F.atk = ''; }
-    G.ev.push({ e: 'ko', w, why });
+    const [a, b] = G.f.map(f => f.wins), over = a >= C.WINS || b >= C.WINS || G.round >= C.MAX_ROUNDS;
+    G.ev.push({ e: 'ko', w, why, fin: w >= 0 && over && a !== b ? (a > b ? 0 : 1) : -1 });
   }
 
   function step(G) {

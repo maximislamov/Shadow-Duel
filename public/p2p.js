@@ -45,7 +45,8 @@
       else orientation.addListener(syncPause);
     }
     const timer = setInterval(() => {
-      if (room.closed || room.paused) {
+      const ending = room.G.phase === 'roundEnd' && (room.G.f.some(f => f.wins >= SIM.C.WINS) || room.G.round >= SIM.C.MAX_ROUNDS);
+      if (room.closed || (room.paused && !ending)) {
         reset(); return;
       }
       const now = performance.now();

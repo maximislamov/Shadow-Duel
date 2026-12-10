@@ -231,7 +231,8 @@ setInterval(() => {
 }, 15000);
 
 function tickRoom(r) {
-  if (r.paused) return;
+  const ending = r.G.phase === 'roundEnd' && (r.G.f.some(f => f.wins >= SIM.C.WINS) || r.G.round >= SIM.C.MAX_ROUNDS);
+  if (r.paused && !ending) return;
   r.fr++;
   try { SIM.step(r.G); } catch (e) { console.error('sim error', e); SIM.toLobby(r.G); }
   if (r.G.ev.length) { r.ev.push(...r.G.ev); r.G.ev.length = 0; }
