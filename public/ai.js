@@ -36,18 +36,19 @@
     function standingBlocker(O) { return (O.back && !O.cr) || (O.s === 'bstun' && !O.cr); }
 
     function weaponReach(F) { const A = ATK['slash' + (F.wp || 0)]; return A ? A.rng[1] : 160; }
-    function abilityReady(F, i) { const ab = CH[F.ch || 0].ab[i]; return F.cd && F.cd[i] === 0 && F.en >= ab.cost ? ab : null; }
+    function abilityReady(F, i) { const ab = CH[F.ch || 0].ab[i]; return ab && F.cd && F.cd[i] === 0 && F.en >= ab.cost ? ab : null; }
 
     function chooseAbility(F, O, distance, cornered) {
       if (F.y > 0 || !F.cd || F.s === 'attack') return null;
       const smart = random() < p.smart;
-      const order = [0, 1, 2, 3].sort(() => random() - 0.5);
+      const order = CH[F.ch || 0].ab.map((_, i) => i);
       for (const i of order) {
         const ab = abilityReady(F, i);
         if (!ab) continue;
         const A = ATK[ab.atk];
         let use = false;
         if (A.act === 'proj') use = distance > 230;
+        else if (A.act === 'tele' && A.rng) use = distance > 150 && distance < 440 && O.s !== 'down' && O.s !== 'ko' && O.y <= 0;
         else if (A.act === 'tele') use = cornered || (!smart && distance > 200 && distance < 420 && random() < 0.4);
         else if (A.act === 'buff') {
           if (A.b === 'bh') use = F.hp < 75 && distance > 300;

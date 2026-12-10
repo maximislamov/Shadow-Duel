@@ -22,7 +22,7 @@ function run(G, n, fn) { const ev = {}; for (let i = 0; i < n; i++) { fn && fn(i
 // 5) SOCD
 { const G = fight(), a = G.f[0]; const x0 = a.x; run(G, 30, () => { a.hold = 3; }); ok(a.x === x0 && !a.back, 'L+R neutral'); }
 // 6) projectile cleared after round end
-{ const G = fight(), a = G.f[0], b = G.f[1]; a.en = 100; a.buf.push({ k: 's', t: G.tick }); run(G, 16); b.hp = 0; run(G, 2);
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.ch = 2; a.en = 100; a.buf.push({ k: 's', t: G.tick }); run(G, 16); b.hp = 0; run(G, 2);
   ok(G.phase === 'roundEnd' && G.proj.length === 0, 'projectiles cleared on round end'); }
 // 7) crouch toggle in blockstun
 { const G = fight(), a = G.f[0], b = G.f[1]; b.s = 'bstun'; b.stun = 20; b.st = 0; b.hold = 2 | 8; run(G, 1); ok(b.cr, 'can crouch during blockstun'); }
@@ -34,3 +34,26 @@ function run(G, n, fn) { const ev = {}; for (let i = 0; i < n; i++) { fn && fn(i
     S.step(G); G.ev = []; for (const F of G.f) if (!isFinite(F.x) || !isFinite(F.y) || F.x < S.C.L - 1 || F.x > S.C.R + 1 || F.hp < 0) bad++; }
   if (G.phase === 'matchEnd') matches++; }
   ok(bad === 0 && matches === 30, `soak 30 random matches: finished=${matches} bad=${bad}`); }
+// jump through opponent, auto-face after crossing
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 680; let minGap = 999;
+  run(G, 60, i => { a.hold = i < 3 ? 6 : 0; minGap = Math.min(minGap, Math.abs(a.x - b.x)); });
+  ok(a.x > b.x && a.f === -1 && b.f === 1, `jump crosses opponent and both turn: a.x=${a.x.toFixed(0)} b.x=${b.x.toFixed(0)} a.f=${a.f} b.f=${b.f}`); }
+// hop does not pass through
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 660; a.buf.push({ k: 'r', t: G.tick }); run(G, 40);
+  ok(a.x < b.x, `hop does not cross opponent: a.x=${a.x.toFixed(0)} b.x=${b.x.toFixed(0)}`); }
+// exactly one ability per character, all ability keys map to it
+ok(S.CH.every(c => c.ab.length === 1), 'every character has exactly one ability');
+for (const k of ['1', '2', '3', '4']) { const G = fight(), a = G.f[0]; a.ch = 2; a.en = 100; a.buf.push({ k, t: G.tick }); run(G, 3); ok(a.atk === 'monk_chi' && a.cd[0] > 0, `key ${k} triggers the signature ability`); }
+// random map, synced in pack, kept across rematch-lobby
+{ const seen = new Set(); for (let i = 0; i < 60; i++) { const G = S.newGame(); S.startMatch(G); seen.add(G.map); ok(S.pack(G).m === G.map, 'map packed') || 0; }
+  ok(seen.size === S.MAPS && [...seen].every(m => m >= 0 && m < S.MAPS), `random map covers all ${S.MAPS}: ${[...seen]}`);
+  const G = S.newGame(); S.startMatch(G, 1); ok(G.map === 1, 'startMatch accepts explicit map'); S.startMatch(G, 9); ok(G.map >= 0 && G.map < S.MAPS, 'invalid map falls back to random'); }
+// Shadow step: defender can block in the new direction, corner landing faces opponent
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 500; b.x = 700; a.ch = 0; a.en = 100;
+  a.buf.push({ k: '1', t: G.tick }); const hp0 = b.hp;
+  run(G, 30, () => { b.hold = a.x > b.x ? 1 : 2; });
+  ok(a.x > b.x && hp0 - b.hp <= 3, `shadow step blockable from new side: hpLoss=${hp0 - b.hp}`); }
+for (const [bx, ax, slot] of [[1210, 1000, 0], [70, 300, 0], [1210, 1000, 1], [70, 300, 1]]) {
+  const G = fight(), a = G.f[slot], b = G.f[1 - slot]; a.x = ax; b.x = bx; a.ch = 0; a.en = 100;
+  a.buf.push({ k: '1', t: G.tick }); run(G, 12);
+  ok(a.x !== b.x && a.f === (b.x > a.x ? 1 : -1), `corner shadow step faces opponent (slot ${slot}, O=${bx})`); }

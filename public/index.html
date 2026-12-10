@@ -19,6 +19,7 @@
     <input id="name" maxlength="16" placeholder="z.B. Shadow" autocomplete="off">
     <div class="loadbar"><span class="loadout" data-loadout></span><span class="tokens" data-tokens></span></div>
     <button class="armory-btn" data-armory>Kämpfer &amp; Waffen</button>
+    <div class="opts" data-opts></div>
     <button id="btnJoin" class="primary hidden">Lobby beitreten</button>
     <button id="btnCreate" class="primary">Neue Lobby erstellen</button>
     <button id="btnBot" class="secondary">Gegen Bot spielen</button>
@@ -45,10 +46,11 @@
       <div class="slot p1" id="slot1"></div>
     </div>
     <button class="armory-btn" data-armory>Kämpfer &amp; Waffen ändern</button>
+    <div class="opts" data-opts></div>
     <button id="btnReady" class="primary">Bereit!</button>
     <div id="lobbyInfo" class="sub"></div>
     <button id="btnLeave" class="secondary">Lobby verlassen</button>
-    <div class="controls touchHelp"><b>Touch:</b> ◀ ▶ laufen (rückwärts = Blocken), ▲ springen, ▼ ducken – Daumen über das Steuerkreuz gleiten lassen für Diagonalen (z.B. ▼+rückwärts = tiefer Block). Rechts: Faust, Tritt, Waffe und darüber deine 4 Fähigkeiten. Zweimal schnell ◀ oder ▶ tippen = Ausweichsprung.</div>
+    <div class="controls touchHelp"><b>Touch:</b> ◀ ▶ laufen (rückwärts = Blocken), ▲ springen, ▼ ducken – Daumen über das Steuerkreuz gleiten lassen für Diagonalen (z.B. ▼+rückwärts = tiefer Block). Rechts: Faust, Tritt, Waffe und darüber deine Spezial-Fähigkeit. Zweimal schnell ◀ oder ▶ tippen = Ausweichsprung. Im Sprung kannst du über den Gegner hinweg springen.</div>
     <details class="controls keysHelp" open>
       <summary>Steuerung</summary>
       <table>
@@ -58,7 +60,7 @@
         <tr><td><kbd>J</kbd></td><td>Faustschlag (hoch, kombinierbar)</td></tr>
         <tr><td><kbd>K</kbd></td><td>Tritt (geduckt: Feger, im Sprung: Sprungtritt)</td></tr>
         <tr><td><kbd>L</kbd></td><td>Waffenhieb (hängt von deiner Waffe ab)</td></tr>
-        <tr><td><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd> / <kbd>1</kbd>–<kbd>4</kbd></td><td>Die 4 Fähigkeiten deines Kämpfers (kosten Energie, haben Abklingzeit)</td></tr>
+        <tr><td><kbd>U</kbd> / <kbd>1</kbd></td><td>Spezial-Fähigkeit deines Kämpfers (kostet Energie, hat Abklingzeit)</td></tr>
         <tr><td>2× <kbd>A</kbd> / 2× <kbd>D</kbd></td><td>Ausweichsprung zurück / nach vorne</td></tr>
       </table>
     </details>
@@ -77,6 +79,7 @@
   <div id="pauseMenu" class="panel pause-panel hidden" role="dialog" aria-modal="true" aria-label="Pause">
     <h2>Pause</h2>
     <button id="btnPauseResume" class="primary">Weiter</button>
+    <div class="opts" data-opts></div>
     <button id="btnPauseLevel" class="secondary">Schwierigkeit ändern</button>
     <button id="btnPauseHome" class="secondary">Hauptmenü</button>
   </div>
@@ -110,9 +113,6 @@
     <button data-k="k" class="tb a2">Tritt</button>
     <button data-k="w" class="tb a3">Waffe</button>
     <button data-k="1" class="tb ab ab1"><i></i><span></span></button>
-    <button data-k="2" class="tb ab ab2"><i></i><span></span></button>
-    <button data-k="3" class="tb ab ab3"><i></i><span></span></button>
-    <button data-k="4" class="tb ab ab4"><i></i><span></span></button>
   </div>
 </div>
 <div id="toast"></div>

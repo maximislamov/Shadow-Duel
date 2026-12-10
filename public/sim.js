@@ -14,17 +14,17 @@
       slash: { su: 13, ac: 6, rc: 20, dmg: 14, rng: [10, 160], h: [40, 185], kb: 11, hs: 22, bs: 14, en: 12, lvl: 'mid', lunge: 3 },
       aslash: { su: 6, ac: 12, rc: 30, dmg: 11, rng: [0, 150], h: [-30, 150], kb: 8, hs: 18, bs: 10, en: 10, lvl: 'air', air: true } },
     { id: 'nunchaku', name: 'Nunchaku', price: 100, desc: 'Sehr schnell und gut für Kombos, aber wenig Schaden.',
-      slash: { su: 10, ac: 5, rc: 17, dmg: 8, rng: [10, 130], h: [60, 175], kb: 6, hs: 18, bs: 9, en: 8, lvl: 'mid' },
+      slash: { su: 11, ac: 5, rc: 15, dmg: 10, rng: [10, 135], h: [60, 175], kb: 6, hs: 18, bs: 8, en: 8, lvl: 'mid' },
       aslash: { su: 4, ac: 10, rc: 24, dmg: 8, rng: [0, 128], h: [-20, 150], kb: 6, hs: 16, bs: 9, en: 9, lvl: 'air', air: true } },
     { id: 'bo', name: 'Kampfstab', price: 150, desc: 'Größte Reichweite, hält Gegner auf Abstand.',
       slash: { su: 12, ac: 6, rc: 19, dmg: 12, rng: [10, 195], h: [70, 150], kb: 13, hs: 20, bs: 12, en: 11, lvl: 'mid', lunge: 2 },
       aslash: { su: 6, ac: 12, rc: 28, dmg: 9, rng: [0, 175], h: [-30, 140], kb: 8, hs: 16, bs: 10, en: 9, lvl: 'air', air: true } },
     { id: 'kama', name: 'Sicheln', price: 200, desc: 'Tiefer Hakenschlag: muss geduckt geblockt werden.',
-      slash: { su: 11, ac: 6, rc: 20, dmg: 10, rng: [10, 140], h: [0, 70], kb: 7, hs: 18, bs: 12, en: 11, lvl: 'low', lunge: 1 },
+      slash: { su: 11, ac: 6, rc: 21, dmg: 9, rng: [10, 140], h: [0, 70], kb: 7, hs: 18, bs: 12, en: 11, lvl: 'low', lunge: 1 },
       aslash: { su: 5, ac: 12, rc: 28, dmg: 9, rng: [0, 135], h: [-30, 140], kb: 7, hs: 16, bs: 10, en: 9, lvl: 'air', air: true } },
     { id: 'hammer', name: 'Kriegshammer', price: 300, desc: 'Langsam, aber riesiger Schaden und wirft um.',
-      slash: { su: 15, ac: 7, rc: 22, dmg: 17, armor: 1, rng: [10, 170], h: [30, 200], kb: 15, hs: 26, bs: 16, en: 15, lvl: 'mid', kd: true, lunge: 2 },
-      aslash: { su: 9, ac: 12, rc: 32, dmg: 14, rng: [0, 150], h: [-30, 150], kb: 10, hs: 20, bs: 12, en: 12, lvl: 'air', air: true, kd: true } }
+      slash: { su: 13, ac: 7, rc: 21, dmg: 14, armor: 1, rng: [10, 170], h: [30, 200], kb: 15, hs: 26, bs: 16, en: 15, lvl: 'mid', kd: true, lunge: 2 },
+      aslash: { su: 9, ac: 12, rc: 32, dmg: 12, rng: [0, 150], h: [-30, 150], kb: 10, hs: 20, bs: 12, en: 12, lvl: 'air', air: true, kd: true } }
   ];
   WP.forEach((w, i) => { ATK['slash' + i] = w.slash; ATK['aslash' + i] = w.aslash; });
 
@@ -39,41 +39,22 @@
 
   // Abilities: k = kind; atk = attack state used while casting (see ATK entries below)
   const CH = [
-    { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.12, desc: 'Vielseitig und schnell, +12 % Schaden.',
-      ab: [
-        { n: 'Schattenkugel', s: 'Kugel', d: 'Langsame Kugel, wirft um.', cost: 35, cd: 300, atk: 'kage_orb' },
-        { n: 'Schattenschritt', s: 'Schritt', d: 'Teleport hinter den Gegner.', cost: 25, cd: 240, atk: 'kage_step' },
-        { n: 'Wirbeltritt', s: 'Wirbel', d: 'Drehtritt, trifft auch hinter dir.', cost: 25, cd: 300, atk: 'kage_spin' },
-        { n: 'Rauchbombe', s: 'Rauch', d: 'Kurz unverwundbar, stößt Gegner weg.', cost: 30, cd: 480, atk: 'kage_smoke' }
-      ] },
-    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.0, back: 2.8, desc: 'Starke Konter und schwere Hiebe.',
-      ab: [
-        { n: 'Iaido', s: 'Iaido', d: 'Blitzschneller Sprint-Schnitt.', cost: 35, cd: 300, atk: 'ronin_iaido' },
-        { n: 'Kriegsschrei', s: 'Schrei', d: '5 s lang +25 % Schaden.', cost: 30, cd: 720, atk: 'ronin_roar' },
-        { n: 'Konterhaltung', s: 'Konter', d: 'Fängt einen Nahkampfangriff ab und kontert.', cost: 25, cd: 300, atk: 'ronin_ctr' },
-        { n: 'Erdspalter', s: 'Welle', d: 'Bodenwelle, nur geduckt blockbar.', cost: 40, cd: 360, atk: 'ronin_wave' }
-      ] },
-    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, desc: 'Zäh, heilt sich und hält viel aus.',
-      ab: [
-        { n: 'Chi-Welle', s: 'Chi', d: 'Schnelle Energiewelle.', cost: 35, cd: 300, atk: 'monk_chi' },
-        { n: 'Heilung', s: 'Heilen', d: 'Heilt 15 LP (bricht bei Treffer ab).', cost: 45, cd: 960, atk: 'monk_heal' },
-        { n: 'Kranich-Sturz', s: 'Sturz', d: 'Sprung nach vorn mit Sturztritt.', cost: 30, cd: 300, atk: 'monk_dive' },
-        { n: 'Eisenhaut', s: 'Eisen', d: '3 s: −25 % Schaden, kein Taumeln.', cost: 45, cd: 900, atk: 'monk_iron' }
-      ] },
+    { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.08, desc: 'Schnell und vielseitig, +8 % Schaden.',
+      ab: [{ n: 'Schattenschritt', s: 'Schatten', d: 'Taucht hinter dem Gegner auf und schlägt sofort zu, wirft um.', cost: 40, cd: 420, atk: 'kage_shadow' }] },
+    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.0, back: 2.8, dmg: 1.05, desc: 'Schwere Hiebe, +5 % Schaden.',
+      ab: [{ n: 'Iaido', s: 'Iaido', d: 'Blitzschneller Sprint-Schnitt über die halbe Arena.', cost: 35, cd: 330, atk: 'ronin_iaido' }] },
+    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, def: 0.85, desc: 'Zäh: nimmt 15 % weniger Schaden. Stark auf Distanz.',
+      ab: [{ n: 'Chi-Welle', s: 'Chi', d: 'Schnelle Energiewelle, die Chi kostet.', cost: 30, cd: 240, atk: 'monk_chi' }] },
     { id: 'assassin', name: 'Assassine', role: 'Giftmischerin', price: 400, walk: 4.6, back: 3.3, desc: 'Schnell, flink und giftig.',
-      ab: [
-        { n: 'Wurfmesser', s: 'Messer', d: 'Sehr schnelles Messer (hoch).', cost: 20, cd: 210, atk: 'asn_knife' },
-        { n: 'Giftklinge', s: 'Gift', d: '6 s: Treffer vergiften den Gegner.', cost: 35, cd: 840, atk: 'asn_poison' },
-        { n: 'Schattenrolle', s: 'Rolle', d: 'Rolle durch den Gegner hindurch.', cost: 20, cd: 180, atk: 'asn_roll' },
-        { n: 'Blitzstoß', s: 'Stoß', d: 'Vorstoß mit der Klinge.', cost: 30, cd: 330, atk: 'asn_blitz' }
-      ] }
+      ab: [{ n: 'Giftklinge', s: 'Gift', d: '6 s lang vergiftet jeder Treffer den Gegner.', cost: 25, cd: 600, atk: 'asn_poison' }] }
   ];
   Object.assign(ATK, {
+    kage_shadow: { su: 13, actAt: 10, ac: 6, rc: 23, act: 'tele', dmg: 11, rng: [0, 125], h: [30, 175], kb: 9, hs: 22, bs: 14, en: 6, lvl: 'mid', kd: true },
     kage_orb: { su: 14, ac: 2, rc: 22, act: 'proj', pj: 0 },
     kage_step: { su: 6, ac: 2, rc: 8, act: 'tele' },
     kage_spin: { su: 9, ac: 9, rc: 16, dmg: 15, rng: [-45, 128], h: [40, 160], kb: 9, hs: 22, bs: 14, en: 6, lvl: 'mid', kd: true },
     kage_smoke: { su: 4, ac: 6, rc: 16, dmg: 5, rng: [-70, 130], h: [0, 200], kb: 13, hs: 26, bs: 14, en: 4, lvl: 'mid', act: 'smoke' },
-    ronin_iaido: { su: 10, ac: 5, rc: 22, dmg: 16, rng: [10, 150], h: [60, 175], kb: 10, hs: 24, bs: 16, en: 6, lvl: 'mid', lunge: 9 },
+    ronin_iaido: { su: 10, ac: 5, rc: 22, dmg: 15, rng: [10, 150], h: [60, 175], kb: 10, hs: 24, bs: 16, en: 6, lvl: 'mid', lunge: 9 },
     ronin_roar: { su: 14, ac: 2, rc: 10, act: 'buff', b: 'bd', dur: 300 },
     ronin_ctr: { su: 2, ac: 40, rc: 18, ctr: true },
     ronin_wave: { su: 16, ac: 2, rc: 20, act: 'proj', pj: 1 },
@@ -97,10 +78,10 @@
   function newFighter(i, lo) {
     const [ch, wp] = cleanLoad(lo && lo[0], lo && lo[1]);
     return { i, ch, wp, x: i ? 840 : 440, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, hp: C.HP, en: 0, s: 'idle', st: 0, atk: '', hit: false, stun: 0, cr: false, dir: 0, back: false, inv: 0, combo: 0, wins: 0, hold: 0, buf: [], conn: false, chain: [],
-      cd: [0, 0, 0, 0], bd: 0, ba: 0, bh: 0, bp: 0, ps: 0, hc: 0 };
+      cd: [0], bd: 0, ba: 0, bh: 0, bp: 0, ps: 0, hc: 0 };
   }
   function newGame() {
-    return { phase: 'lobby', pt: 0, round: 1, timer: C.ROUND, tick: 0, hs: 0, lo: [[0, 0], [0, 0]], f: [newFighter(0), newFighter(1)], proj: [], ev: [], rw: -1, mw: -1 };
+    return { phase: 'lobby', pt: 0, round: 1, timer: C.ROUND, tick: 0, hs: 0, lo: [[0, 0], [0, 0]], f: [newFighter(0), newFighter(1)], proj: [], ev: [], rw: -1, mw: -1, map: 0 };
   }
   function resetRound(G) {
     for (let i = 0; i < 2; i++) {
@@ -111,13 +92,15 @@
     G.ev.push({ e: 'round', r: G.round });
   }
   function setLoadout(G, i, ch, wp) { G.lo[i] = cleanLoad(ch, wp); G.f[i].ch = G.lo[i][0]; G.f[i].wp = G.lo[i][1]; }
-  function startMatch(G) {
+  const MAPS = 3;
+  function startMatch(G, map) {
     G.round = 1; G.mw = -1;
+    G.map = Number.isInteger(map) && map >= 0 && map < MAPS ? map : Math.floor(Math.random() * MAPS);
     G.f.forEach(f => { f.wins = 0; f.en = 0; });
     resetRound(G);
   }
   function toLobby(G) {
-    const lo = G.lo, n = newGame(); n.tick = G.tick; n.lo = lo; Object.assign(G, n);
+    const lo = G.lo, n = newGame(); n.tick = G.tick; n.lo = lo; n.map = G.map; Object.assign(G, n);
     for (let i = 0; i < 2; i++) G.f[i] = newFighter(i, lo[i]);
   }
 
@@ -146,7 +129,7 @@
       G.ev.push({ e: 'hop', i: F.i, b: backHop ? 1 : 0 });
       return true;
     }
-    const ai = p === 's' ? 0 : ABK.indexOf(p);
+    const ai = p === 's' || ABK.indexOf(p) >= 0 ? 0 : -1;
     if (ai >= 0) {
       const ab = CH[F.ch].ab[ai];
       if (F.cd[ai] > 0 || F.en < ab.cost) return false;
@@ -162,6 +145,7 @@
       case 'tele': {
         const side = O.x >= F.x ? 1 : -1;
         let nx = Math.abs(O.x - F.x) < 460 ? O.x + side * 70 : F.x + side * 200;
+        if (nx < C.L || nx > C.R) nx = O.x - side * 70;
         nx = Math.max(C.L, Math.min(C.R, nx));
         G.ev.push({ e: 'smoke', x: Math.round(F.x), y: 90 });
         F.x = nx; F.inv = Math.max(F.inv, 12);
@@ -181,13 +165,13 @@
   }
 
   function statusStep(G, F) {
-    for (let k = 0; k < 4; k++) if (F.cd[k] > 0) F.cd[k]--;
+    for (let k = 0; k < F.cd.length; k++) if (F.cd[k] > 0) F.cd[k]--;
     if (F.hc > 0) F.hc--;
     if (F.bd > 0) F.bd--;
     if (F.ba > 0) F.ba--;
     if (F.bp > 0) F.bp--;
     if (F.bh > 0) { F.bh--; if (F.bh % 8 === 0 && F.hp > 0 && F.hp < C.HP) F.hp++; }
-    if (F.ps > 0) { F.ps--; if (F.ps % 15 === 0 && F.hp > 1) F.hp--; }
+    if (F.ps > 0) { F.ps--; if (F.ps % 12 === 0 && F.hp > 1) F.hp--; }
     if (F.s !== 'ko') F.en = Math.min(100, F.en + C.EN_REGEN);
   }
 
@@ -222,14 +206,14 @@
         if (A.air) {
           if (onG && F.st > 1) { F.s = 'land'; F.st = 0; F.atk = ''; }
         } else {
-          if (A.act && F.st === A.su) doAct(G, F, O, A);
+          if (A.act && F.st === (A.actAt || A.su)) doAct(G, F, O, A);
           if (F.st >= A.su + A.ac + A.rc) {
             F.s = F.atk === 'sweep' && D ? 'crouch' : 'idle'; F.st = 0; F.atk = ''; F.cr = F.s === 'crouch';
           } else if (F.conn && F.st >= A.su + A.ac && ctl && F.chain.length < 2) {
             const p = take(F, 'pkw1234');
             if (p) {
-              const ai = ABK.indexOf(p);
-              const nx = ai >= 0 ? CHD.ab[ai].atk : normalFor(F, p, D);
+              const ai = ABK.indexOf(p) >= 0 ? 0 : -1;
+              const nx = ai >= 0 ? CHD.ab[0].atk : normalFor(F, p, D);
               if (nx !== F.atk && F.chain.indexOf(nx) < 0) start(G, F, p, D);
             }
           }
@@ -306,10 +290,11 @@
       if (F.bd > 0) m *= 1.25;
       m *= CH[F.ch].dmg || 1;
       if (O.ba > 0) m *= 0.75;
+      m *= CH[O.ch].def || 1;
       const d = Math.max(1, Math.round(A.dmg * m));
       O.hp -= d; O.en = Math.min(100, O.en + (A.en || 0) * 0.6); F.en = Math.min(100, F.en + (A.en || 0));
       O.bh = 0;
-      if (F.bp > 0 && !isProj) O.ps = 120;
+      if (F.bp > 0 && !isProj) O.ps = 150;
       const air = O.y > 0;
       if (A.kd || air) { O.s = 'down'; O.st = 0; O.vy = air ? 6 : 5; O.vx = dir * (A.kb + 2); O.cr = false; O.atk = ''; }
       else if (O.ba > 0 || (O.s === 'attack' && ATK[O.atk] && ATK[O.atk].armor && O.st >= 11 && O.st < ATK[O.atk].su)) { O.vx = dir * A.kb * 0.4; }
@@ -362,7 +347,8 @@
     G.proj = G.proj.filter(p => !p.dead);
   }
 
-  const passing = F => F.s === 'attack' && ATK[F.atk] && ATK[F.atk].pass;
+  const airborne = F => F.y > 30 && (F.s === 'jump' || (F.s === 'attack' && ATK[F.atk] && ATK[F.atk].air));
+  const passing = F => (F.s === 'attack' && ATK[F.atk] && ATK[F.atk].pass) || airborne(F);
   function separate(G) {
     const a = G.f[0], b = G.f[1];
     if (a.s === 'ko' || b.s === 'ko' || Math.abs(a.y - b.y) >= 120 || passing(a) || passing(b)) return;
@@ -379,7 +365,7 @@
     }
   }
   function face(F, O) {
-    if (F.y <= 0 && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch' || F.s === 'land')) F.f = O.x > F.x ? 1 : O.x < F.x ? -1 : F.f;
+    if ((F.y <= 0 && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch' || F.s === 'land')) || (F.s === 'jump' && Math.abs(O.x - F.x) > 6)) F.f = O.x > F.x ? 1 : O.x < F.x ? -1 : F.f;
   }
 
   function endRound(G, w, why) {
@@ -425,14 +411,14 @@
   const r1 = v => Math.round(v * 10) / 10;
   function pack(G) {
     return {
-      t: 's', p: G.phase, pt: G.pt, r: G.round, tm: G.timer, rw: G.rw, mw: G.mw,
+      t: 's', m: G.map, p: G.phase, pt: G.pt, r: G.round, tm: G.timer, rw: G.rw, mw: G.mw,
       f: G.f.map(F => [r1(F.x), r1(F.y), F.f, F.s, F.st, F.hp, Math.floor(F.en), F.atk, F.cr ? 1 : 0, F.dir, F.back ? 1 : 0, F.wins, F.inv > 0 ? 1 : 0, F.combo,
         F.ch, F.wp, F.cd.map(c => Math.ceil(c / 6)), (F.bd > 0 ? 1 : 0) | (F.ba > 0 ? 2 : 0) | (F.bh > 0 ? 4 : 0) | (F.bp > 0 ? 8 : 0) | (F.ps > 0 ? 16 : 0)]),
       j: G.proj.map(P => [r1(P.x), P.vx > 0 ? 1 : -1, P.o, P.t])
     };
   }
 
-  const API = { C, ATK, PROJ, PJ, CH, WP, newGame, step, startMatch, resetRound, toLobby, pack, cleanLoad, setLoadout, KEYS: 'pkws1234lr' };
+  const API = { C, MAPS, ATK, PROJ, PJ, CH, WP, newGame, step, startMatch, resetRound, toLobby, pack, cleanLoad, setLoadout, KEYS: 'pkws1234lr' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.SIM = API;
 })(typeof window !== 'undefined' ? window : this);
