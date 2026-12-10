@@ -5,10 +5,10 @@
   const LEVELS = ['weak', 'medium', 'strong', 'expert'];
   const LABELS = { weak: 'Schwach', medium: 'Mittel', strong: 'Stark', expert: 'Sehr stark' };
   const PARAMS = {
-    weak: { react: 16, blockChance: 0.2, correctBlock: 0.35, aggression: 0.44, spacing: 60, mistake: 0.35, interval: 9, comboChance: 0, punishChance: 0.15, guard: 0, sweepChance: 0.14, antiAir: 0, jumpProj: 0, useSpecial: false },
-    medium: { react: 12, blockChance: 0.45, correctBlock: 0.65, aggression: 0.45, spacing: 35, mistake: 0.15, interval: 8, comboChance: 0.3, punishChance: 0.35, guard: 0.1, sweepChance: 0.15, antiAir: 0.3, jumpProj: 0.2, useSpecial: true },
-    strong: { react: 9, blockChance: 0.7, correctBlock: 0.85, aggression: 0.65, spacing: 15, mistake: 0.05, interval: 5, comboChance: 0.7, punishChance: 0.75, guard: 0.2, sweepChance: 0.25, antiAir: 0.6, jumpProj: 0.4, useSpecial: true },
-    expert: { react: 7, blockChance: 0.85, correctBlock: 0.93, aggression: 0.8, spacing: 6, mistake: 0.02, interval: 3, comboChance: 0.95, punishChance: 0.95, guard: 0.3, sweepChance: 0.35, antiAir: 0.85, jumpProj: 0.5, useSpecial: true }
+    weak: { react: 16, blockChance: 0.2, correctBlock: 0.35, aggression: 0.24, spacing: 60, mistake: 0.35, interval: 18, comboChance: 0, punishChance: 0.05, guard: 0, sweepChance: 0.04, antiAir: 0, jumpProj: 0, useSpecial: false },
+    medium: { react: 12, blockChance: 0.45, correctBlock: 0.65, aggression: 0.45, spacing: 35, mistake: 0.15, interval: 8, comboChance: 0.3, punishChance: 0.35, guard: 0.1, sweepChance: 0.15, antiAir: 0.65, jumpProj: 0.2, useSpecial: true },
+    strong: { react: 9, blockChance: 0.7, correctBlock: 0.85, aggression: 0.6, spacing: 15, mistake: 0.05, interval: 5, comboChance: 0.65, punishChance: 0.7, guard: 0.2, sweepChance: 0.25, antiAir: 0.85, jumpProj: 0.4, useSpecial: true },
+    expert: { react: 7, blockChance: 0.9, correctBlock: 0.95, aggression: 0.8, spacing: 6, mistake: 0.02, interval: 3, comboChance: 0.95, punishChance: 1, guard: 0.3, sweepChance: 0.3, antiAir: 0.95, jumpProj: 0.5, useSpecial: true }
   };
 
   function mulberry32(seed) {
@@ -29,6 +29,7 @@
     let random = mulberry32(initialSeed);
     let seenProjectiles = new WeakMap();
     let hold = 0, nextDecision = 0, seenAttack = '', blockAttack = '', blockHold = null, lastWasDown = false;
+    let antiAirTarget = null, antiAirBlock = true, antiAirPressSent = false;
 
     function directionToward(F, O) { return O.x < F.x ? 1 : 2; }
     function directionAway(F, O) { return directionToward(F, O) === 1 ? 2 : 1; }
@@ -44,7 +45,7 @@
       else if (O.cr && random() < 0.45) press = 'k';
       else press = random() < 0.72 ? 'p' : 'k';
 
-      if (F.y <= 0 && distance <= 125 && random() < p.sweepChance * (standingBlocker(O) ? 2 : 1)) {
+      if (F.y <= 0 && O.y <= 0 && distance <= 125 && random() < p.sweepChance * (standingBlocker(O) ? 2 : 1)) {
         return { press: 'k', hold: 8 };
       }
       return press ? { press, hold: 0 } : null;
@@ -86,14 +87,11 @@
         }
         const action = decision.jump && F.y <= 0 ? 'jump' : decision.block ? 'block' : null;
         if (!action) continue;
-        if (G.tick - decision.seenAt < p.react) return { hold, press: null };
+        const frames = Math.abs(F.x - P.x) / Math.max(1, Math.abs(P.vx - F.vx));
+        if (action === 'jump' && frames > 16) return null;
+        if (G.tick - decision.seenAt < p.react) return null;
         if (action === 'jump') {
-          const frames = Math.abs(F.x - P.x) / Math.max(1, Math.abs(P.vx));
-          if (frames > 20) {
-            hold = 0;
-            return { hold, press: null };
-          }
-          hold = 4;
+          hold = 4 | directionToward(F, G.f[1 - idx]);
         } else {
           if (F.y > 0) continue;
           hold = directionAway(F, G.f[1 - idx]);
@@ -108,10 +106,14 @@
         random = mulberry32(initialSeed);
         seenProjectiles = new WeakMap();
         hold = 0; nextDecision = 0; seenAttack = ''; blockAttack = ''; blockHold = null; lastWasDown = false;
+        antiAirTarget = null; antiAirBlock = true; antiAirPressSent = false;
       },
       think(G, idx) {
         const F = G.f[idx], O = G.f[1 - idx];
         if (G.phase !== 'fight' || !F || !O) return { hold, press: null };
+        if (O.y <= 0 && antiAirTarget === O) {
+          antiAirTarget = null; antiAirBlock = true; antiAirPressSent = false;
+        }
         const distance = Math.abs(O.x - F.x);
         const incoming = reactToAttack(G, F, O, idx);
         if (incoming) return incoming;
@@ -130,7 +132,30 @@
           return { hold: attack.hold, press: attack.press };
         }
 
-        if (F.s === 'attack' && F.conn && F.st >= (ATK[F.atk] ? ATK[F.atk].su + ATK[F.atk].ac : Infinity) && F.chain.length < 2 && random() < p.comboChance) {
+        if (O.s === 'land' && O.st <= 2 && distance <= 158 && random() < p.punishChance &&
+          (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch')) {
+          hold = 0;
+          return { hold, press: distance <= 102 ? 'p' : 'k' };
+        }
+
+        const toward = directionToward(F, O), away = toward === 1 ? 2 : 1;
+        const antiAirRange = (O.y > 45 || (O.s === 'jump' && O.y > 0)) && F.y <= 0 && distance < 210;
+        if (antiAirRange && antiAirTarget === O) {
+          if (antiAirBlock || distance >= 165 || O.y <= 45 || O.s !== 'attack' || O.atk !== 'akick') {
+            if (!antiAirBlock && O.s === 'attack' && O.atk === 'aslash') antiAirBlock = true;
+            hold = away;
+          } else {
+            hold = 0;
+            if (!antiAirPressSent) {
+              antiAirPressSent = true;
+              return { hold, press: 'k' };
+            }
+          }
+          return { hold, press: null };
+        }
+
+        if (F.s === 'attack' && F.conn && O.s !== 'down' && O.s !== 'ko' &&
+          F.st >= (ATK[F.atk] ? ATK[F.atk].su + ATK[F.atk].ac : Infinity) && F.chain.length < 2 && random() < p.comboChance) {
           const attack = attackFor(F, O, distance);
           const nx = attack && (attack.press === 'p' ? 'punch' : attack.press === 'k' ? (attack.hold & 8 ? 'sweep' : 'kick') : F.y > 0 ? 'aslash' : 'slash');
           if (attack && nx !== F.atk && F.chain.indexOf(nx) < 0) {
@@ -141,7 +166,6 @@
 
         if (G.tick < nextDecision) return { hold, press: null };
         nextDecision = G.tick + p.interval;
-        const toward = directionToward(F, O), away = toward === 1 ? 2 : 1;
         if (random() < p.mistake) {
           hold = random() < 0.5 ? 0 : random() < 0.5 ? away : toward;
           return { hold, press: null };
@@ -150,12 +174,19 @@
         const cornered = (F.x < C.L + 75 && toward === 2) || (F.x > C.R - 75 && toward === 1);
         let attack = null;
 
-        if (O.y > 45 && F.y <= 0 && distance < 210 && random() < p.antiAir) {
-          if (distance < 165 && random() < 0.75) {
-            attack = { press: random() < 0.7 ? 'k' : 'w', hold: 0 };
-            hold = attack.hold;
-            return { hold: attack.hold, press: attack.press };
+        if (antiAirRange && random() < p.antiAir) {
+          antiAirTarget = O;
+          antiAirBlock = distance >= 165 || random() < 0.8;
+          antiAirPressSent = false;
+          if (antiAirBlock || O.y <= 45 || O.s !== 'attack' || O.atk !== 'akick') hold = away;
+          else {
+            hold = 0;
+            antiAirPressSent = true;
+            return { hold, press: 'k' };
           }
+          return { hold, press: null };
+        }
+        if (antiAirRange) {
           hold = away;
           return { hold, press: null };
         }
@@ -174,13 +205,13 @@
           const attackHeight = O.cr ? C.CROUCH + 10 : C.STAND + 10;
           if (F.y <= attackHeight && distance < 178 && random() < p.aggression) attack = attackFor(F, O, distance);
         } else if (distance > 118 + p.spacing * 0.45 + 28) {
-          hold = cornered ? 4 | toward : toward;
-          if (distance > 235 && random() < p.aggression * 0.16) hold |= 4;
+          hold = cornered && O.y <= 0 ? 4 | toward : toward;
+          if (distance > 235 && O.y <= 0 && random() < p.aggression * 0.16) hold |= 4;
         } else {
-          const canHit = distance <= 188 && F.s !== 'attack';
+          const canHit = distance <= 188 && F.s !== 'attack' && O.s !== 'down' && O.s !== 'ko';
           if (canHit && random() < p.aggression) attack = attackFor(F, O, distance);
           if (!attack && distance < 73 && !cornered && random() < 0.24 * p.aggression) hold = away;
-          else if (!attack && distance < 165 && (F.x < C.L + 55 || F.x > C.R - 55)) hold = 4 | toward;
+          else if (!attack && distance < 165 && O.y <= 0 && (F.x < C.L + 55 || F.x > C.R - 55)) hold = 4 | toward;
           else if (!attack) hold = 0;
         }
         if (attack) {

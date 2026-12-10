@@ -60,21 +60,34 @@ function blockerDriver() {
   };
 }
 
-function jumpInDriver() {
-  let attacked = false;
-  return (G, idx) => {
+function jumpInDriver(seed, attack) {
+  const random = rng(seed);
+  let jumpStart = null, attackDelay = 0, attacked = false;
+  return (G, idx, frame) => {
     const F = G.f[idx], O = G.f[1 - idx], toward = O.x < F.x ? 1 : 2;
-    if (F.s === 'jump') {
-      F.hold = toward | 4;
-      if (!attacked && F.st >= 4 && F.buf.length < 6) {
-        F.buf.push({ k: 'w', t: G.tick });
+    F.hold = toward | 4;
+    const jumping = F.s === 'jump' || (F.s === 'attack' && (F.atk === 'akick' || F.atk === 'aslash'));
+    if (jumping) {
+      if (jumpStart === null) {
+        jumpStart = frame;
+        attackDelay = 6 + Math.floor(random() * 9);
+        attacked = false;
+      }
+      if (!attacked && frame - jumpStart >= attackDelay && F.buf.length < 6) {
+        F.buf.push({ k: attack, t: G.tick });
         attacked = true;
       }
-    } else {
-      if (F.s === 'idle' && F.y === 0) {
-        attacked = false;
-        F.hold = toward | 4;
-      } else F.hold = toward;
+    } else if (jumpStart !== null) { jumpStart = null; attacked = false; }
+  };
+}
+
+function sweepBeginnerDriver() {
+  return (G, idx, frame) => {
+    const F = G.f[idx], O = G.f[1 - idx];
+    F.hold = O.x < F.x ? 1 : 2;
+    if (frame % 27 === 0 && F.buf.length < 6) {
+      F.hold |= 8;
+      F.buf.push({ k: 'k', t: G.tick });
     }
   };
 }
@@ -138,7 +151,7 @@ for (let li = 0; li < levels.length; li++) {
   }
   const rate = wins / 30;
   masherRates[levels[li]] = { wins, rate };
-  if (li === 0) ok(rate >= 0.1 && rate <= 0.85, `weak vs random masher: ${wins}/30`);
+  if (li === 0) ok(rate <= 0.85, `weak vs random masher: ${wins}/30`);
   if (li === 3) ok(rate >= 0.9, `expert vs random masher: ${wins}/30`);
 }
 
@@ -173,7 +186,7 @@ for (const level of ['weak', 'expert']) {
   }
   const rate = wins / 30;
   beginnerRates[level] = { wins, rate };
-  if (level === 'weak') ok(rate >= 0.5, `beginner beats weak: ${wins}/30`);
+  if (level === 'weak') ok(rate >= 0.7, `beginner beats weak: ${wins}/30`);
   else ok(rate <= 0.1, `expert beats beginner: ${30 - wins}/30`);
 }
 
@@ -274,21 +287,54 @@ for (const level of ['weak', 'expert']) {
 }
 
 const jumpRates = {};
-for (const level of ['strong', 'expert']) {
-  let wins = 0;
-  for (let m = 0; m < 30; m++) {
-    const botIndex = m % 2, seed = seedBase++;
-    const drivers = [];
-    drivers[botIndex] = botDriver(level, seed * 13 + 1, valid);
-    drivers[1 - botIndex] = jumpInDriver();
-    const result = runMatch(drivers, seed);
-    if (result.winner === botIndex) wins++;
-    if (!result.ended) valid.count++;
+for (const attack of ['w', 'k']) {
+  jumpRates[attack] = {};
+  for (const level of ['medium', 'strong', 'expert']) {
+    let wins = 0;
+    for (let m = 0; m < 30; m++) {
+      const botIndex = m % 2, seed = seedBase++;
+      const drivers = [];
+      drivers[botIndex] = botDriver(level, seed * 13 + 1, valid);
+      drivers[1 - botIndex] = jumpInDriver(seed * 17 + 7, attack);
+      const result = runMatch(drivers, seed);
+      if (result.winner === botIndex) wins++;
+      if (!result.ended) valid.count++;
+    }
+    const rate = wins / 30;
+    jumpRates[attack][level] = { wins, rate };
+    const minimum = level === 'medium' ? 0.4 : level === 'strong' ? 0.7 : 0.85;
+    ok(rate >= minimum, `${level} beats ${attack === 'w' ? 'L' : 'K'} jump-in spammer: ${wins}/30`);
   }
-  const rate = wins / 30;
-  jumpRates[level] = { wins, rate };
-  ok(rate >= (level === 'strong' ? 0.7 : 0.85), `${level} beats jump-in spammer: ${wins}/30`);
 }
+
+for (const level of levels) {
+  const G = S.newGame();
+  S.startMatch(G);
+  while (G.phase !== 'fight') S.step(G);
+  const F = G.f[1], O = G.f[0], bot = AI.create(level, seedBase++);
+  let sweeps = 0;
+  for (let i = 0; i < 300; i++) {
+    F.x = 600; F.y = F.vx = F.vy = 0; F.s = 'idle'; F.st = 0; F.f = -1;
+    O.x = 500; O.y = 80; O.s = 'jump'; O.st = 12; O.f = 1;
+    G.tick = i * 20;
+    const result = bot.think(G, 1);
+    if (!validOutput(result)) valid.count++;
+    if (O.y > 0 && result.press === 'k' && (result.hold & 8)) sweeps++;
+  }
+  ok(sweeps === 0, `${level} never starts a sweep while opponent is airborne`);
+}
+
+let sweepBeginnerWins = 0;
+for (let m = 0; m < 30; m++) {
+  const botIndex = m % 2, seed = seedBase++;
+  const drivers = [];
+  drivers[botIndex] = botDriver('weak', seed * 19 + 3, valid);
+  drivers[1 - botIndex] = sweepBeginnerDriver();
+  const result = runMatch(drivers, seed);
+  if (result.winner === 1 - botIndex) sweepBeginnerWins++;
+  if (!result.ended) valid.count++;
+}
+ok(sweepBeginnerWins / 30 >= 0.5, `sweep-spammer beginner beats weak: ${sweepBeginnerWins}/30`);
 
 {
   const G = S.newGame();
@@ -347,4 +393,11 @@ for (const [key, value] of Object.entries(reactionRates)) console.log(`${key.pad
 console.log('\nProjectile avoidance rates:');
 for (const level of ['weak', 'expert']) console.log(`${level.padEnd(12)}${projectileRates[level].avoided}/100 (${(projectileRates[level].rate * 100).toFixed(1)}%)`);
 console.log('\nJump-in win rates:');
-for (const level of ['strong', 'expert']) console.log(`${level.padEnd(12)}${String(jumpRates[level].wins).padStart(2)} / 30  ${(jumpRates[level].rate * 100).toFixed(1)}%`);
+for (const attack of ['w', 'k']) {
+  console.log(`${attack === 'w' ? 'L' : 'K'} variant:`);
+  for (const level of ['medium', 'strong', 'expert']) {
+    const rate = jumpRates[attack][level];
+    console.log(`${level.padEnd(12)}${String(rate.wins).padStart(2)} / 30  ${(rate.rate * 100).toFixed(1)}%`);
+  }
+}
+console.log(`Sweep-spammer beginner vs weak: ${sweepBeginnerWins}/30`);

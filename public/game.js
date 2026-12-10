@@ -111,7 +111,7 @@
       $('btnCreate').classList.replace('primary', 'secondary');
     } else {
       urlRoom = '';
-      history.replaceState(null, '', location.pathname);
+      history.replaceState(null, '', location.pathname + (p2pSuffix ? '?p2p=1' : ''));
       $('btnJoin').classList.add('hidden');
       $('btnCreate').classList.replace('secondary', 'primary');
     }
@@ -216,7 +216,7 @@
         roomId = null; you = -1; lobby = null; snaps = []; reconnectTries = 0; botLevel = null; botMode = false;
         livePhase = null; setConnecting(false);
         clearTimeout(reconnectTimer); clearTimeout(reconnectDeadlineTimer); reconnectTimer = reconnectDeadlineTimer = 0; reconnectStartedAt = 0; reconnectRoom = null;
-        history.replaceState(null, '', location.pathname);
+        history.replaceState(null, '', location.pathname + (p2pSuffix ? '?p2p=1' : ''));
         restoreBotControls(); show('home');
       } else if (e.code === 1013) {
         setConnecting(false);
@@ -228,7 +228,7 @@
         setConnecting(false);
         if (roomId) sessionStorage.removeItem(tokKey(roomId));
         roomId = null; you = -1; lobby = null; snaps = [];
-        history.replaceState(null, '', location.pathname);
+        history.replaceState(null, '', location.pathname + (p2pSuffix ? '?p2p=1' : ''));
         show('home'); $('homeErr').textContent = 'Das Spiel läuft jetzt in einem anderen Tab.';
       } else if (wasIn && useP2P) {
         const rid = roomId; snaps = []; baseT = null;

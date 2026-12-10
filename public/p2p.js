@@ -29,10 +29,10 @@
       paused = next;
       reset();
       if (paused) resumeAt = 0;
-      else {
+      else if (ACTIVE[room.G.phase]) {
         resumeAt = performance.now() + 1000;
         sendSnapshot({ t: 'info', msg: 'Weiter…' });
-      }
+      } else resumeAt = 0;
     };
     if (pauseWhenHidden) document.addEventListener('visibilitychange', syncPause);
     if (orientation) {
@@ -53,10 +53,11 @@
       while (acc >= TICK && n < 6) {
         acc -= TICK; n++;
         room.fr++;
-        if (bot && room.G.phase === 'fight') {
+        const activeBot = typeof bot === 'function' ? bot() : bot;
+        if (activeBot && room.G.phase === 'fight') {
           const F = room.G.f[1];
           let r;
-          try { r = bot.think(room.G, 1); } catch {}
+          try { r = activeBot.think(room.G, 1); } catch {}
           const hold = r && Number.isInteger(r.hold) && r.hold >= 0 && r.hold <= 15 ? r.hold : 0;
           const press = r && (r.press === null || (typeof r.press === 'string' && r.press.length === 1 && 'pkws'.includes(r.press))) ? r.press : null;
           F.hold = hold;
@@ -255,6 +256,8 @@
         peer = candidate;
         candidate.on('open', () => {
           if (closed || peer !== candidate) return;
+          if (stopTicks) stopTicks();
+          clearInterval(graceId);
           sessionStorage.setItem(HOST_KEY(code), JSON.stringify({ code, hostTok, name: cleanName(name) }));
           emitLocal({ t: 'joined', room: code, you: 0, token: hostTok });
           sendLobby();
@@ -454,7 +457,7 @@
       stopTicks = startLocalRoomLoop(room, broadcast, () => {
         room.players[0].ready = false;
         sendLobby();
-      }, true, bot);
+      }, true, () => bot);
     }
     function handleBotMsg(m) {
       if (!room || !m || typeof m !== 'object') return;
