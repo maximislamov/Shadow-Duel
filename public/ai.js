@@ -5,10 +5,10 @@
   const LEVELS = ['weak', 'medium', 'strong', 'expert'];
   const LABELS = { weak: 'Schwach', medium: 'Mittel', strong: 'Stark', expert: 'Sehr stark' };
   const PARAMS = {
-    weak: { react: 16, blockChance: 0.2, correctBlock: 0.35, aggression: 0.24, spacing: 60, mistake: 0.35, interval: 18, comboChance: 0, punishChance: 0.05, guard: 0, sweepChance: 0.04, antiAir: 0, jumpProj: 0, useSpecial: false, abilityChance: 0.12, counterChance: 0, smart: 0, evade: 0, throwChance: 0, read: 0, panic: 0.7, fidget: 0.65, safe: 0 },
-    medium: { react: 13, blockChance: 0.45, correctBlock: 0.65, aggression: 0.45, spacing: 35, mistake: 0.15, interval: 8, comboChance: 0.3, punishChance: 0.35, guard: 0.1, sweepChance: 0.15, antiAir: 0.65, jumpProj: 0.2, useSpecial: true, abilityChance: 0.25, counterChance: 0.1, smart: 0, evade: 0.05, throwChance: 0.28, read: 0.45, panic: 0.3, fidget: 0.12, safe: 0.1 },
+    weak: { react: 20, blockChance: 0.2, correctBlock: 0.35, aggression: 0.24, spacing: 60, mistake: 0.45, interval: 18, comboChance: 0, punishChance: 0.05, guard: 0, sweepChance: 0.04, antiAir: 0, jumpProj: 0, useSpecial: false, abilityChance: 0.12, counterChance: 0, smart: 0, evade: 0, throwChance: 0, read: 0, panic: 0.7, fidget: 0.65, safe: 0 },
+    medium: { react: 13, blockChance: 0.45, correctBlock: 0.65, aggression: 0.45, spacing: 35, mistake: 0.15, interval: 8, comboChance: 0.3, punishChance: 0.35, guard: 0.1, sweepChance: 0.15, antiAir: 0.65, jumpProj: 0.2, useSpecial: true, abilityChance: 0.25, counterChance: 0.1, smart: 0, evade: 0.05, throwChance: 0.28, read: 0.45, panic: 0.15, fidget: 0.12, safe: 0.1 },
     strong: { react: 9, blockChance: 0.7, correctBlock: 0.85, aggression: 0.3, spacing: 15, mistake: 0.05, interval: 6, comboChance: 0.65, punishChance: 0.7, guard: 0.2, sweepChance: 0.25, antiAir: 0.85, jumpProj: 0.4, useSpecial: true, abilityChance: 0.45, counterChance: 0.3, smart: 0.3, evade: 0.05, throwChance: 0.42, read: 0.55, panic: 0.05, fidget: 0.03, safe: 0.75 },
-    expert: { react: 6, blockChance: 0.9, correctBlock: 0.95, aggression: 0.3, spacing: 0, mistake: 0.02, interval: 5, comboChance: 0.95, punishChance: 1, guard: 0.1, sweepChance: 0.3, antiAir: 0.95, jumpProj: 0.5, useSpecial: true, abilityChance: 0.8, counterChance: 0.6, smart: 0.5, evade: 0.1, throwChance: 0.5, read: 0.6, panic: 0, fidget: 0, safe: 0.85 }
+    expert: { react: 6, blockChance: 0.9, correctBlock: 0.95, aggression: 0.3, spacing: 0, mistake: 0.02, interval: 5, comboChance: 0.95, punishChance: 1, guard: 0.1, sweepChance: 0.3, antiAir: 0.95, jumpProj: 0.5, useSpecial: true, abilityChance: 0.8, counterChance: 0.6, smart: 0.5, evade: 0.1, throwChance: 0.5, read: 0.7, panic: 0, fidget: 0, safe: 0.95 }
   };
 
   function mulberry32(seed) {
@@ -160,7 +160,7 @@
     }
 
     function noWalkThrough(G, F, O, r) {
-      if (!r || F.y > 0 || (r.hold & 4) || Math.abs(O.x - F.x) >= 64) return r;
+      if (!r || r.press === 'p' || F.y > 0 || (r.hold & 4) || Math.abs(O.x - F.x) >= 64) return r;
       const toward = directionToward(F, O), wallBehind = toward === 2 ? F.x < C.L + 75 : F.x > C.R - 75;
       if (wallBehind || !(r.hold & toward)) return r;
       hold = r.hold & ~toward;

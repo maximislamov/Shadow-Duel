@@ -367,16 +367,16 @@
     const dx = b.x - a.x;
     if (Math.abs(dx) >= C.GAP) return;
     const s = dx > 0 ? 1 : dx < 0 ? -1 : a.f;
-    const push = (C.GAP - Math.abs(dx)) / 2;
+    const push = Math.min(3, (C.GAP - Math.abs(dx)) / 2), ax = a.x, bx = b.x;
     a.x -= s * push; b.x += s * push;
     const cl = F => { if (F.x < C.L) F.x = C.L; if (F.x > C.R) F.x = C.R; };
     cl(a); cl(b);
-    if (Math.abs(b.x - a.x) < C.GAP - 0.01) {
-      if (a.x <= C.L || a.x >= C.R) b.x = a.x + s * C.GAP; else a.x = b.x - s * C.GAP;
-      cl(a); cl(b);
-    }
+    const la = push - Math.abs(a.x - ax), lb = push - Math.abs(b.x - bx);
+    if (la > 0.001) { b.x += s * la; cl(b); }
+    if (lb > 0.001) { a.x -= s * lb; cl(a); }
   }
   function face(F, O) {
+    if (F.s === 'walk' && F.dir > 0 && F.y <= 0 && O.y <= 0 && Math.abs(O.x - F.x) < C.GAP) return;
     if ((F.y <= 0 && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch' || F.s === 'land')) || (F.s === 'jump' && Math.abs(O.x - F.x) > 6)) F.f = O.x > F.x ? 1 : O.x < F.x ? -1 : F.f;
   }
 
