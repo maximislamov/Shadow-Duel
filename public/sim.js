@@ -14,7 +14,7 @@
       slash: { su: 13, ac: 6, rc: 20, dmg: 14, rng: [10, 160], h: [40, 185], kb: 11, hs: 22, bs: 14, en: 12, lvl: 'mid', lunge: 3 },
       aslash: { su: 6, ac: 12, rc: 30, dmg: 11, rng: [0, 150], h: [-30, 150], kb: 8, hs: 18, bs: 10, en: 10, lvl: 'air', air: true } },
     { id: 'nunchaku', name: 'Nunchaku', price: 100, desc: 'Sehr schnell und gut für Kombos, aber wenig Schaden.',
-      slash: { su: 11, ac: 5, rc: 15, dmg: 10, rng: [10, 135], h: [60, 175], kb: 6, hs: 18, bs: 8, en: 8, lvl: 'mid' },
+      slash: { su: 11, ac: 5, rc: 15, dmg: 10, rng: [10, 135], h: [60, 175], kb: 6, hs: 18, bs: 11, en: 8, lvl: 'mid' },
       aslash: { su: 4, ac: 10, rc: 24, dmg: 8, rng: [0, 128], h: [-20, 150], kb: 6, hs: 16, bs: 9, en: 9, lvl: 'air', air: true } },
     { id: 'bo', name: 'Kampfstab', price: 150, desc: 'Größte Reichweite, hält Gegner auf Abstand.',
       slash: { su: 12, ac: 6, rc: 19, dmg: 12, rng: [10, 195], h: [70, 150], kb: 13, hs: 20, bs: 12, en: 11, lvl: 'mid', lunge: 2 },
@@ -23,7 +23,7 @@
       slash: { su: 11, ac: 6, rc: 21, dmg: 9, rng: [10, 140], h: [0, 70], kb: 7, hs: 18, bs: 12, en: 11, lvl: 'low', lunge: 1 },
       aslash: { su: 5, ac: 12, rc: 28, dmg: 9, rng: [0, 135], h: [-30, 140], kb: 7, hs: 16, bs: 10, en: 9, lvl: 'air', air: true } },
     { id: 'hammer', name: 'Kriegshammer', price: 300, desc: 'Langsam, aber riesiger Schaden und wirft um.',
-      slash: { su: 13, ac: 7, rc: 21, dmg: 14, armor: 1, rng: [10, 170], h: [30, 200], kb: 15, hs: 26, bs: 16, en: 15, lvl: 'mid', kd: true, lunge: 2 },
+      slash: { su: 13, ac: 7, rc: 21, dmg: 12, armor: 1, armorFrom: 8, rng: [10, 170], h: [30, 200], kb: 15, hs: 26, bs: 16, en: 15, lvl: 'mid', kd: true, lunge: 2 },
       aslash: { su: 9, ac: 12, rc: 32, dmg: 12, rng: [0, 150], h: [-30, 150], kb: 10, hs: 20, bs: 12, en: 12, lvl: 'air', air: true, kd: true } }
   ];
   WP.forEach((w, i) => { ATK['slash' + i] = w.slash; ATK['aslash' + i] = w.aslash; });
@@ -40,13 +40,13 @@
   // Abilities: k = kind; atk = attack state used while casting (see ATK entries below)
   const CH = [
     { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.08, desc: 'Schnell und vielseitig, +8 % Schaden.',
-      ab: [{ n: 'Schattenschritt', s: 'Schatten', d: 'Taucht hinter dem Gegner auf und schlägt sofort zu, wirft um.', cost: 40, cd: 420, atk: 'kage_shadow' }] },
-    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.0, back: 2.8, dmg: 1.05, desc: 'Schwere Hiebe, +5 % Schaden.',
+      ab: [{ n: 'Schattenschritt', s: 'Schatten', d: 'Taucht hinter dem Gegner auf und schlägt sofort zu, wirft um.', cost: 35, cd: 420, atk: 'kage_shadow' }] },
+    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.0, back: 2.8, dmg: 1.02, desc: 'Schwere Hiebe, +5 % Schaden.',
       ab: [{ n: 'Iaido', s: 'Iaido', d: 'Blitzschneller Sprint-Schnitt über die halbe Arena.', cost: 35, cd: 330, atk: 'ronin_iaido' }] },
-    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, def: 0.85, desc: 'Zäh: nimmt 15 % weniger Schaden. Stark auf Distanz.',
+    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, def: 0.88, desc: 'Zäh: nimmt 15 % weniger Schaden. Stark auf Distanz.',
       ab: [{ n: 'Chi-Welle', s: 'Chi', d: 'Schnelle Energiewelle, die Chi kostet.', cost: 30, cd: 240, atk: 'monk_chi' }] },
     { id: 'assassin', name: 'Assassine', role: 'Giftmischerin', price: 400, walk: 4.6, back: 3.3, desc: 'Schnell, flink und giftig.',
-      ab: [{ n: 'Giftklinge', s: 'Gift', d: '6 s lang vergiftet jeder Treffer den Gegner.', cost: 25, cd: 600, atk: 'asn_poison' }] }
+      ab: [{ n: 'Giftklinge', s: 'Gift', d: '6 s lang vergiftet jeder Treffer den Gegner.', cost: 25, cd: 520, atk: 'asn_poison' }] }
   ];
   Object.assign(ATK, {
     kage_shadow: { su: 13, actAt: 10, ac: 6, rc: 23, act: 'tele', dmg: 11, rng: [0, 125], h: [30, 175], kb: 9, hs: 22, bs: 14, en: 6, lvl: 'mid', kd: true },
@@ -279,7 +279,7 @@
       return false;
     }
     if (canBlock(O, A.lvl)) {
-      const d = Math.max(1, Math.round(A.dmg * 0.15));
+      const d = Math.max(1, Math.round(A.dmg * (A.chip || 0.15)));
       O.hp = Math.max(1, O.hp - d); O.s = 'bstun'; O.st = 0; O.stun = A.bs; O.vx = dir * A.kb * 0.8;
       O.en = Math.min(100, O.en + 4); F.en = Math.min(100, F.en + 2);
       G.hs = 3; G.ev.push({ e: 'blk', x: Math.round(O.x - dir * 22), y: Math.round(hy), i: O.i });
@@ -297,7 +297,7 @@
       if (F.bp > 0 && !isProj) O.ps = 150;
       const air = O.y > 0;
       if (A.kd || air) { O.s = 'down'; O.st = 0; O.vy = air ? 6 : 5; O.vx = dir * (A.kb + 2); O.cr = false; O.atk = ''; }
-      else if (O.ba > 0 || (O.s === 'attack' && ATK[O.atk] && ATK[O.atk].armor && O.st >= 11 && O.st < ATK[O.atk].su)) { O.vx = dir * A.kb * 0.4; }
+      else if (O.ba > 0 || (O.s === 'attack' && ATK[O.atk] && ATK[O.atk].armor && O.st >= (ATK[O.atk].armorFrom || 11) && O.st < ATK[O.atk].su)) { O.vx = dir * A.kb * 0.4; }
       else { O.s = 'hit'; O.st = 0; O.stun = Math.max(8, (A.hs || 18) - O.combo * 3); O.vx = dir * A.kb; O.cr = false; O.atk = ''; }
       G.hs = A.dmg >= 12 ? 7 : 5;
       G.ev.push({ e: 'hit', x: Math.round(O.x - dir * 20), y: Math.round(hy), d, i: O.i, c: O.combo, ps: F.bp > 0 && !isProj ? 1 : 0 });
