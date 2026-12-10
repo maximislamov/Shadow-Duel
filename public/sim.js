@@ -22,7 +22,7 @@
     { id: 'kama', name: 'Sicheln', price: 200, desc: 'Tiefer Hakenschlag: muss geduckt geblockt werden.',
       slash: { su: 11, ac: 6, rc: 21, dmg: 9, rng: [10, 140], h: [0, 70], kb: 7, hs: 18, bs: 12, en: 11, lvl: 'low', lunge: 1 },
       aslash: { su: 5, ac: 12, rc: 28, dmg: 9, rng: [0, 135], h: [-30, 140], kb: 7, hs: 16, bs: 10, en: 9, lvl: 'air', air: true } },
-    { id: 'hammer', name: 'Kriegshammer', price: 300, desc: 'Langsam, aber riesiger Schaden und wirft um.',
+    { id: 'hammer', name: 'Kriegshammer', price: 300, desc: 'Langsam, steckt beim Ausholen einen Treffer weg, starker Rückstoß und wirft um.',
       slash: { su: 13, ac: 7, rc: 21, dmg: 12, armor: 1, armorFrom: 8, rng: [10, 170], h: [30, 200], kb: 15, hs: 26, bs: 16, en: 15, lvl: 'mid', kd: true, lunge: 2 },
       aslash: { su: 9, ac: 12, rc: 32, dmg: 12, rng: [0, 150], h: [-30, 150], kb: 10, hs: 20, bs: 12, en: 12, lvl: 'air', air: true, kd: true } }
   ];
@@ -41,9 +41,9 @@
   const CH = [
     { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.08, desc: 'Schnell und vielseitig, +8 % Schaden.',
       ab: [{ n: 'Schattenschritt', s: 'Schatten', d: 'Taucht hinter dem Gegner auf und schlägt sofort zu, wirft um.', cost: 35, cd: 420, atk: 'kage_shadow' }] },
-    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.0, back: 2.8, dmg: 1.02, desc: 'Schwere Hiebe, +5 % Schaden.',
+    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.0, back: 2.8, dmg: 1.02, desc: 'Schwere Hiebe, +2 % Schaden.',
       ab: [{ n: 'Iaido', s: 'Iaido', d: 'Blitzschneller Sprint-Schnitt über die halbe Arena.', cost: 35, cd: 330, atk: 'ronin_iaido' }] },
-    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, def: 0.88, desc: 'Zäh: nimmt 15 % weniger Schaden. Stark auf Distanz.',
+    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, def: 0.88, desc: 'Zäh: nimmt 12 % weniger Schaden. Stark auf Distanz.',
       ab: [{ n: 'Chi-Welle', s: 'Chi', d: 'Schnelle Energiewelle, die Chi kostet.', cost: 30, cd: 240, atk: 'monk_chi' }] },
     { id: 'assassin', name: 'Assassine', role: 'Giftmischerin', price: 400, walk: 4.6, back: 3.3, desc: 'Schnell, flink und giftig.',
       ab: [{ n: 'Giftklinge', s: 'Gift', d: '6 s lang vergiftet jeder Treffer den Gegner.', cost: 25, cd: 520, atk: 'asn_poison' }] }
