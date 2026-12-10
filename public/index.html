@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shadow Duel – 1v1 Online</title>
+<meta name="theme-color" content="#120806">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ff7a2f'/%3E%3Cpath d='M20 52 L30 30 L26 18 L36 12 L40 24 L48 30 L44 34 L36 30 L34 40 L42 54 L36 56 L28 42 L26 54Z' fill='%23120806'/%3E%3C/svg%3E">
+</head>
+<body>
+<div id="stage"><canvas id="c" width="1280" height="720"></canvas></div>
+
+<div id="ui">
+  <div id="home" class="panel">
+    <h1>SHADOW <span>DUEL</span></h1>
+    <p class="sub">1 gegen 1 Online-Kampf im Schatten-Stil</p>
+    <label for="name">Dein Kämpfername</label>
+    <input id="name" maxlength="16" placeholder="z.B. Shadow" autocomplete="off">
+    <button id="btnJoin" class="primary hidden">Lobby beitreten</button>
+    <button id="btnCreate" class="primary">Neue Lobby erstellen</button>
+    <div id="homeErr" class="err"></div>
+  </div>
+
+  <div id="lobby" class="panel hidden">
+    <h2>Lobby <span id="roomCode"></span></h2>
+    <p class="sub">Schicke diesen Link an deinen Freund:</p>
+    <div class="link"><input id="link" readonly><button id="btnCopy">Kopieren</button></div>
+    <button id="btnShare" class="secondary hidden">Link teilen…</button>
+    <div class="slots">
+      <div class="slot p0" id="slot0"></div>
+      <div class="vs">VS</div>
+      <div class="slot p1" id="slot1"></div>
+    </div>
+    <button id="btnReady" class="primary">Bereit!</button>
+    <div id="lobbyInfo" class="sub"></div>
+    <button id="btnLeave" class="secondary">Lobby verlassen</button>
+    <div class="controls touchHelp"><b>Touch:</b> ◀ ▶ laufen (rückwärts = Blocken), ▲ springen, ▼ ducken – Daumen über das Steuerkreuz gleiten lassen für Diagonalen (z.B. ▼+rückwärts = tiefer Block). Rechts: Faust, Tritt, Schwert, Schatten.</div>
+    <details class="controls keysHelp" open>
+      <summary>Steuerung</summary>
+      <table>
+        <tr><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></td><td>Laufen (rückwärts = Blocken)</td></tr>
+        <tr><td><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Leertaste</kbd></td><td>Springen</td></tr>
+        <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Ducken (+ rückwärts = tiefer Block)</td></tr>
+        <tr><td><kbd>J</kbd></td><td>Faustschlag (hoch, kombinierbar)</td></tr>
+        <tr><td><kbd>K</kbd></td><td>Tritt (geduckt: Feger, im Sprung: Sprungtritt)</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Schwerthieb (langsam, stark)</td></tr>
+        <tr><td><kbd>I</kbd></td><td>Schattenkugel (bei voller Schattenleiste)</td></tr>
+      </table>
+    </details>
+  </div>
+
+  <div id="result" class="panel hidden">
+    <h2 id="resTitle"></h2>
+    <p id="resSub" class="sub"></p>
+    <button id="btnRematch" class="primary">Revanche</button>
+    <div id="rematchInfo" class="sub"></div>
+    <button id="btnLeave2" class="secondary">Lobby verlassen</button>
+  </div>
+</div>
+
+<div id="touch" class="hidden">
+  <div class="pad">
+    <button data-h="1" class="tb l">◀</button>
+    <button data-h="4" class="tb u">▲</button>
+    <button data-h="8" class="tb d">▼</button>
+    <button data-h="2" class="tb r">▶</button>
+  </div>
+  <div class="acts">
+    <button data-k="p" class="tb a1">Faust</button>
+    <button data-k="k" class="tb a2">Tritt</button>
+    <button data-k="w" class="tb a3">Schwert</button>
+    <button data-k="s" class="tb a4">Schatten</button>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="net"></div>
+<div id="rotate"><div><svg class="rot" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#ff9a4f" stroke-width="3"><rect x="20" y="6" width="24" height="44" rx="4"/><circle cx="32" cy="43" r="2" fill="#ff9a4f"/><path d="M50 30a20 20 0 0 1-8 22M42 52l1-7M42 52l7-1" stroke-linecap="round"/></svg>Bitte das Handy ins Querformat drehen</div></div>
+<script src="sim.js"></script>
+<script src="peerjs.min.js"></script>
+<script src="p2p.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
