@@ -136,7 +136,7 @@
   function pauseBot(on) {
     if (!botMode || livePhase !== 'fight') return;
     if (on) {
-      held = 0; padPid = null; padSet(0);
+      held = 0; padPid = null; padSet(0); knob.style.transform = '';
       sendHeld();
       document.querySelectorAll('#touch .tb.on').forEach(b => b.classList.remove('on'));
       send({ t: 'pause', on: true });
@@ -490,7 +490,7 @@
   nameEl.addEventListener('blur', () => setTimeout(resetZoom, 50));
   $('link').addEventListener('blur', () => setTimeout(resetZoom, 50));
   if (isTouch) document.body.classList.add('touch');
-  const pad = document.querySelector('#touch .pad');
+  const pad = document.querySelector('#touch .pad'), knob = pad.querySelector('.knob');
   let padBits = 0, padPid = null, padFresh = false;
   function padSet(bits) {
     const nh = bits & 3, oh = padBits & 3;
@@ -500,17 +500,17 @@
       if (padTap.h === nh && now - padTap.t < DTAP + 60) { send({ t: 'pr', k: nh === 1 ? 'l' : 'r' }); padTap = { h: 0, t: 0 }; }
       else padTap = { h: nh, t: now };
     }
-    padBits = bits; held = (held & ~15) | bits; sendHeld();
-    pad.querySelectorAll('.tb').forEach(b => b.classList.toggle('on', !!(bits & Number(b.dataset.h))));
+    padBits = bits; held = (held & ~11) | (bits & 11); sendHeld();
   }
   function padPos(e) {
     const r = pad.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const dx = e.clientX - cx, dy = e.clientY - cy, dz = r.height * 0.16;
-    padSet((dx < -dz ? 1 : 0) | (dx > dz ? 2 : 0) | (dy < -dz ? 4 : 0) | (dy > dz ? 8 : 0));
+    const dx = e.clientX - cx, dy = e.clientY - cy, R = r.width / 2, dz = R * 0.28, m = Math.hypot(dx, dy) || 1, k = Math.min(1, R * 0.62 / m);
+    knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
+    padSet(m < dz ? 0 : (dx < -dz * 0.8 ? 1 : 0) | (dx > dz * 0.8 ? 2 : 0) | (dy > R * 0.42 && Math.abs(dx) < dy * 1.6 ? 8 : 0));
   }
   pad.addEventListener('pointerdown', e => { if (touchInputPaused()) return; e.preventDefault(); unlockAudio(); padPid = e.pointerId; padFresh = true; try { pad.setPointerCapture(e.pointerId); } catch { } padPos(e); });
   pad.addEventListener('pointermove', e => { if (!touchInputPaused() && e.pointerId === padPid) padPos(e); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => pad.addEventListener(ev, e => { if (e.pointerId === padPid) { padPid = null; padSet(0); } }));
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => pad.addEventListener(ev, e => { if (e.pointerId === padPid) { padPid = null; padSet(0); knob.style.transform = ''; } }));
   pad.addEventListener('contextmenu', e => e.preventDefault());
   document.querySelectorAll('#touch .acts .tb').forEach(b => {
     const h = Number(b.dataset.h || 0), k = b.dataset.k;
@@ -817,6 +817,8 @@
     land: P({ lean: 16, fL: 55, fK: -80, bL: 0, bK: -85, sw: 135 }),
     punch_w: P({ lean: 0, fA: 20, fE: 120, bA: 40, bE: 90 }),
     punch_s: P({ lean: 18, head: 5, fA: 88, fE: 4, bA: -25, bE: 80, fL: 32, fK: -18, bL: -30, bK: -5, sw: 100 }),
+    throw_w: P({ lean: 12, head: 4, fA: 80, fE: 30, bA: 70, bE: 40, fL: 30, fK: -15, bL: -25, bK: -10 }),
+    throw_s: P({ lean: -28, head: -12, fA: 150, fE: 20, bA: 130, bE: 30, fL: 15, fK: -30, bL: -45, bK: -20, sw: 110 }),
     kick_w: P({ lean: -5, fA: 50, fE: 90, bA: -10, bE: 80, fL: 78, fK: -120, bL: -15, bK: -10, sw: 140 }),
     kick_s: P({ lean: -22, head: -6, fA: 40, fE: 70, bA: -40, bE: 60, fL: 98, fK: -4, bL: -12, bK: -6, sw: 130 }),
     sweep_s: P({ lean: 35, head: -10, fA: 60, fE: 60, bA: 10, bE: 90, fL: 88, fK: -2, bL: 30, bK: -140, sw: 110 }),

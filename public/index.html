@@ -50,14 +50,15 @@
     <button id="btnReady" class="primary">Bereit!</button>
     <div id="lobbyInfo" class="sub"></div>
     <button id="btnLeave" class="secondary">Lobby verlassen</button>
-    <div class="controls touchHelp"><b>Touch:</b> ◀ ▶ laufen (rückwärts = Blocken), ▲ springen, ▼ ducken – Daumen über das Steuerkreuz gleiten lassen für Diagonalen (z.B. ▼+rückwärts = tiefer Block). Rechts: Faust, Tritt, Waffe und darüber deine Spezial-Fähigkeit. Zweimal schnell ◀ oder ▶ tippen = Ausweichsprung. Im Sprung kannst du über den Gegner hinweg springen.</div>
+    <div class="controls touchHelp"><b>Touch:</b> Joystick links: laufen, nach unten = ducken. Im Stand und beim Laufen blockst du automatisch, geduckt auch tiefe Angriffe. Rechts: Sprung, Faust, Tritt, Waffe und deine Spezial-Fähigkeit. Joystick nach vorne + Faust nah am Gegner = Wurf (nicht blockbar). Zweimal schnell nach links oder rechts = Ausweichsprung. Mit dem Sprung kommst du über den Gegner, auch aus der Ecke.</div>
     <details class="controls keysHelp" open>
       <summary>Steuerung</summary>
       <table>
-        <tr><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></td><td>Laufen (rückwärts = Blocken)</td></tr>
+        <tr><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></td><td>Laufen (im Stand und beim Laufen blockst du automatisch)</td></tr>
         <tr><td><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Leertaste</kbd></td><td>Springen</td></tr>
-        <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Ducken (+ rückwärts = tiefer Block)</td></tr>
+        <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Ducken (blockt auch tiefe Angriffe)</td></tr>
         <tr><td><kbd>J</kbd></td><td>Faustschlag (hoch, kombinierbar)</td></tr>
+        <tr><td>vorwärts + <kbd>J</kbd></td><td>Wurf nah am Gegner (nicht blockbar)</td></tr>
         <tr><td><kbd>K</kbd></td><td>Tritt (geduckt: Feger, im Sprung: Sprungtritt)</td></tr>
         <tr><td><kbd>L</kbd></td><td>Waffenhieb (hängt von deiner Waffe ab)</td></tr>
         <tr><td><kbd>U</kbd> / <kbd>1</kbd></td><td>Spezial-Fähigkeit deines Kämpfers (kostet Energie, hat Abklingzeit)</td></tr>
@@ -102,17 +103,13 @@
 </div>
 <button id="btnPause" class="hidden" aria-label="Pause">❚❚</button>
 <div id="touch" class="hidden">
-  <div class="pad">
-    <button data-h="1" class="tb l">◀</button>
-    <button data-h="4" class="tb u">▲</button>
-    <button data-h="8" class="tb d">▼</button>
-    <button data-h="2" class="tb r">▶</button>
-  </div>
+  <div class="pad joy"><div class="knob"></div></div>
   <div class="acts">
     <button data-k="p" class="tb a1">Faust</button>
     <button data-k="k" class="tb a2">Tritt</button>
     <button data-k="w" class="tb a3">Waffe</button>
     <button data-k="1" class="tb ab ab1"><i></i><span></span></button>
+    <button data-h="4" class="tb jb">Sprung</button>
   </div>
 </div>
 <div id="toast"></div>
