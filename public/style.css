@@ -3,7 +3,7 @@ html,body{margin:0;height:100%;height:100dvh;background:#0a0504;color:#f3e9dc;fo
 #stage{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
 #c{width:min(100vw,calc(100vh*16/9));height:min(100vh,calc(100vw*9/16));width:min(100dvw,calc(100dvh*16/9));height:min(100dvh,calc(100dvw*9/16));display:block;image-rendering:auto;touch-action:manipulation}
 body.ingame #stage,body.ingame #c{touch-action:none}
-#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none}
+#ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:4}
 .panel{pointer-events:auto;background:rgba(12,6,5,.86);border:1px solid rgba(255,170,90,.25);border-radius:14px;padding:26px 30px;width:min(560px,94vw);max-height:94vh;max-height:94dvh;overflow:auto;touch-action:manipulation;box-shadow:0 20px 60px rgba(0,0,0,.6);text-align:center;backdrop-filter:blur(3px);animation:pop .25s ease-out}
 @keyframes pop{from{transform:scale(.95);opacity:0}to{transform:none;opacity:1}}
 h1{margin:0 0 4px;font-size:46px;letter-spacing:6px;color:#fff;text-shadow:0 0 18px rgba(255,120,40,.5)}
@@ -45,6 +45,9 @@ kbd{display:inline-block;background:#2c1a12;border:1px solid #5a3a28;border-radi
 #toast{position:fixed;top:max(10px,env(safe-area-inset-top));max-width:90vw;text-align:center;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .3s;pointer-events:none;font-size:16px;z-index:5}
 #toast.show{opacity:1}
 #net{position:fixed;right:8px;bottom:6px;font-size:12px;color:#9c8571;pointer-events:none;font-family:monospace}
+#btnPause{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;display:grid;place-items:center;font-size:18px;background:rgba(18,8,6,.85);border:1px solid rgba(255,255,255,.35)}
+.pause-panel{width:min(360px,90vw);padding:20px 24px}
+.pause-panel h2{margin:0 0 12px}
 #touch{position:fixed;inset:0;pointer-events:none;z-index:3;touch-action:none}
 #touch{--b:clamp(46px,13vh,68px);--b:clamp(46px,13dvh,68px);--g:calc(var(--b)*.08)}
 #touch .tb{pointer-events:auto;position:absolute;background:rgba(255,255,255,.12);border:2px solid rgba(255,255,255,.25);color:#fff;border-radius:50%;width:var(--b);height:var(--b);font-size:calc(var(--b)*.32);padding:0;touch-action:none}
@@ -65,5 +68,5 @@ body.touch .keysHelp,body:not(.touch) .touchHelp{display:none}
 @keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 #rotate{display:none;position:fixed;inset:0;background:#0a0504;color:#fff;font-size:20px;align-items:center;justify-content:center;text-align:center;padding:30px;z-index:10}
 @media (orientation:portrait) and (pointer:coarse){#rotate.game{display:flex}}
-@media (max-height:500px){.panel{padding:14px 18px}h1{font-size:32px}h2{font-size:22px}.slots{margin:8px 0}#home{padding:8px 14px;max-height:98dvh}#home h1{font-size:28px;letter-spacing:4px}#home .sub{margin:2px 0 6px;font-size:13px}#home label{margin-bottom:2px}#home input{padding:7px 10px;font-size:16px}#home button{font-size:16px}#home button.primary{margin-top:7px;padding:8px 12px}#home button.secondary{margin-top:5px;padding:8px 12px}#botPick{margin-top:5px}.bot-grid{gap:5px}#home .err{min-height:16px;margin-top:4px}}
+@media (max-height:500px){.panel{padding:14px 18px}h1{font-size:32px}h2{font-size:22px}.slots{margin:8px 0}#home{padding:8px 14px;max-height:98dvh}#home h1{font-size:28px;letter-spacing:4px}#home .sub{margin:2px 0 6px;font-size:13px}#home label{margin-bottom:2px}#home input{padding:7px 10px;font-size:16px}#home button{font-size:16px;min-height:44px}#home button.primary{margin-top:7px;padding:8px 12px}#home button.secondary{margin-top:5px;padding:8px 12px}#botPick{margin-top:5px}.bot-grid{gap:5px}#home .err{min-height:16px;margin-top:4px}}
 button:disabled{opacity:.45;filter:grayscale(.6);cursor:not-allowed;box-shadow:none;animation:none}

@@ -4,6 +4,7 @@
   const AI = window.AI;
   const TICK = 1000 / 60, GRACE = 20000, PAUSE_BUDGET = 30000;
   const LIVE = { countdown: 1, fight: 1, roundEnd: 1, matchEnd: 1 };
+  const ACTIVE = { countdown: 1, fight: 1, roundEnd: 1 };
   const ICE = {
     iceServers: [
       { urls: 'stun:stun.l.google.com:19302' },
@@ -12,27 +13,54 @@
     ]
   };
   const PREFIX = 'sd2-';
+  const HOST_KEY = code => `sd_p2p_host_${code}`;
   function cleanName(n) {
     return (typeof n === 'string' ? n : '').replace(/[^\p{L}\p{N} _\-.]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Kämpfer';
   }
   function startLocalRoomLoop(room, sendSnapshot, onMatchEnd, pauseWhenHidden, bot) {
     let last = performance.now(), acc = 0;
     const reset = () => { last = performance.now(); acc = 0; };
-    if (pauseWhenHidden) document.addEventListener('visibilitychange', reset);
+    const orientation = pauseWhenHidden ? matchMedia('(orientation:portrait) and (pointer:coarse)') : null;
+    let paused = !!(pauseWhenHidden && (document.hidden || orientation.matches || room.manualPaused));
+    let resumeAt = 0;
+    const syncPause = () => {
+      const next = !!(pauseWhenHidden && (document.hidden || orientation.matches || room.manualPaused));
+      if (next === paused) return;
+      paused = next;
+      reset();
+      if (paused) resumeAt = 0;
+      else {
+        resumeAt = performance.now() + 1000;
+        sendSnapshot({ t: 'info', msg: 'Weiter…' });
+      }
+    };
+    if (pauseWhenHidden) document.addEventListener('visibilitychange', syncPause);
+    if (orientation) {
+      if (orientation.addEventListener) orientation.addEventListener('change', syncPause);
+      else orientation.addListener(syncPause);
+    }
     const timer = setInterval(() => {
-      if (room.closed || room.paused || (pauseWhenHidden && document.hidden)) {
+      if (room.closed || room.paused) {
         reset(); return;
       }
       const now = performance.now();
+      if (pauseWhenHidden) {
+        syncPause();
+        if (paused || now < resumeAt) { reset(); return; }
+      }
       acc += now - last; last = now;
       let n = 0;
       while (acc >= TICK && n < 6) {
         acc -= TICK; n++;
         room.fr++;
         if (bot && room.G.phase === 'fight') {
-          const F = room.G.f[1], r = bot.think(room.G, 1);
-          F.hold = r.hold;
-          if (r.press && F.buf.length < 6) F.buf.push({ k: r.press, t: room.G.tick });
+          const F = room.G.f[1];
+          let r;
+          try { r = bot.think(room.G, 1); } catch {}
+          const hold = r && Number.isInteger(r.hold) && r.hold >= 0 && r.hold <= 15 ? r.hold : 0;
+          const press = r && (r.press === null || (typeof r.press === 'string' && r.press.length === 1 && 'pkws'.includes(r.press))) ? r.press : null;
+          F.hold = hold;
+          if (press && F.buf.length < 6) F.buf.push({ k: press, t: room.G.tick });
         }
         try { SIM.step(room.G); } catch { SIM.toLobby(room.G); }
         if (room.G.ev.length) { room.ev.push(...room.G.ev); room.G.ev.length = 0; }
@@ -50,7 +78,11 @@
     }, 8);
     return () => {
       clearInterval(timer);
-      if (pauseWhenHidden) document.removeEventListener('visibilitychange', reset);
+      if (pauseWhenHidden) document.removeEventListener('visibilitychange', syncPause);
+      if (orientation) {
+        if (orientation.removeEventListener) orientation.removeEventListener('change', syncPause);
+        else orientation.removeListener(syncPause);
+      }
     };
   }
   function mkCode() {
@@ -68,7 +100,15 @@
   window.createP2PSocket = function createP2PSocket() {
     let peer = null, guestConn = null, hostConn = null, mode = null;
     let stopTicks = null, graceId = 0, connectTimer = 0, closed = false;
-    let room = null;
+    let room = null, hostLeave = false;
+    function warnBeforeUnload(e) {
+      if (mode === 'host' && room && room.players[1] && ACTIVE[room.G.phase]) {
+        e.preventDefault();
+        e.returnValue = '';
+        return '';
+      }
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload);
 
     const sock = {
       readyState: 0,
@@ -82,6 +122,7 @@
         if (!mode) {
           if (m.t === 'create') startHost(m.name);
           else if (m.t === 'join') startGuest(String(m.room || '').toUpperCase().slice(0, 8), m.name, m.token);
+          else if (m.t === 'rehost') startRehost(m);
           return;
         }
         if (mode === 'host') handleHostMsg(0, m);
@@ -95,11 +136,13 @@
         if (closed) return;
         closed = true;
         sock.readyState = 3;
+        window.removeEventListener('beforeunload', warnBeforeUnload);
         if (stopTicks) stopTicks();
         clearInterval(graceId); clearTimeout(connectTimer);
         if (guestConn) { try { guestConn.close(); } catch {} guestConn = null; }
         if (hostConn) { try { hostConn.close(); } catch {} hostConn = null; }
         if (peer) { try { peer.destroy(); } catch {} peer = null; }
+        if (mode === 'host' && room && hostLeave) sessionStorage.removeItem(HOST_KEY(room.id));
         if (sock.onclose) sock.onclose({ code, reason });
       }
     };
@@ -177,6 +220,7 @@
         }
         case 'leave':
           if (idx === 1) dropGuest();
+          else hostLeave = true;
           break;
         case 'ping':
           if (typeof m.c === 'number') sendTo(idx, { t: 'pong', c: m.c });
@@ -184,94 +228,121 @@
       }
     }
 
-    function startHost(name) {
+    function startHost(name, restored) {
       mode = 'host';
       if (typeof window.Peer !== 'function') {
         emitLocal({ t: 'error', code: 'nop2p', msg: 'Peer-to-Peer-Bibliothek konnte nicht geladen werden.' });
         return;
       }
-      const code = mkCode();
-      const hostTok = mkToken();
+      const code = restored ? String(restored.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) : mkCode();
+      const hostTok = restored ? String(restored.hostTok || '') : mkToken();
+      if (restored && (!/^[A-Z0-9]{6}$/.test(code) || !hostTok)) {
+        emitLocal({ t: 'error', code: 'rehost', msg: 'Lobby konnte nicht wiederhergestellt werden' });
+        return;
+      }
       room = {
         id: code, G: SIM.newGame(), fr: 0, ev: [], lastPhase: 'lobby', paused: false,
         players: [{ name: cleanName(name), ready: false, token: hostTok, dc: false, dcAt: 0, pauseUsed: 0, lastIn: Date.now() }, null]
       };
-      peer = new window.Peer(PREFIX + code, { config: ICE });
-      peer.on('open', () => {
+      const retryStarted = Date.now();
+      function openPeer() {
         if (closed) return;
-        emitLocal({ t: 'joined', room: code, you: 0, token: hostTok });
-        sendLobby();
-        stopTicks = startLocalRoomLoop(room, broadcast, () => {
-          room.players.forEach(o => o && (o.ready = false));
+        if (restored && Date.now() - retryStarted >= 20000) {
+          emitLocal({ t: 'error', code: 'rehost', msg: 'Lobby konnte nicht wiederhergestellt werden' });
+          return;
+        }
+        const candidate = new window.Peer(PREFIX + code, { config: ICE });
+        peer = candidate;
+        candidate.on('open', () => {
+          if (closed || peer !== candidate) return;
+          sessionStorage.setItem(HOST_KEY(code), JSON.stringify({ code, hostTok, name: cleanName(name) }));
+          emitLocal({ t: 'joined', room: code, you: 0, token: hostTok });
           sendLobby();
-        }, false, null);
-        graceId = setInterval(() => {
-          if (closed || !room) return;
-          const now = Date.now(), g = room.players[1];
-          if (g && !g.dc && now - g.lastIn > 1000) room.G.f[1].hold = 0;
-          if (g && g.dc && now - g.dcAt > Math.min(GRACE, PAUSE_BUDGET - g.pauseUsed)) dropGuest();
-        }, 1000);
-      });
-      peer.on('connection', conn => {
-        if (closed) { try { conn.close(); } catch {} return; }
-        let accepted = false;
-        conn.on('data', raw => {
-          let m;
-          try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return; }
-          if (!m || typeof m !== 'object') return;
-          if (!accepted) {
-            if (m.t !== 'join') return;
-            const g = room.players[1];
-            if (g && typeof m.token === 'string' && g.token === m.token) {
-              if (guestConn && guestConn !== conn) {
-                try { guestConn.send(JSON.stringify({ t: 'kicked' })); guestConn.close(); } catch {}
-              }
-              if (g.dcAt) g.pauseUsed += Math.max(3000, Date.now() - g.dcAt);
-              g.dc = false; g.dcAt = 0; g.lastIn = Date.now();
-              guestConn = conn; accepted = true;
-              room.paused = false;
-              room.G.f.forEach(F => { F.buf.length = 0; });
-              sendTo(1, { t: 'joined', room: room.id, you: 1, token: g.token });
-              sendLobby();
-              sendTo(0, { t: 'info', msg: `${g.name} ist wieder da!` });
-              return;
-            }
-            if (g) {
-              try { conn.send(JSON.stringify({ t: 'error', code: 'full', msg: 'Diese Lobby ist schon voll.' })); } catch {}
-              setTimeout(() => { try { conn.close(); } catch {} }, 100);
-              return;
-            }
-            const tok = mkToken();
-            room.players[1] = { name: cleanName(m.name), ready: false, token: tok, dc: false, dcAt: 0, pauseUsed: 0, lastIn: Date.now() };
-            guestConn = conn; accepted = true;
-            sendTo(1, { t: 'joined', room: room.id, you: 1, token: tok });
+          stopTicks = startLocalRoomLoop(room, broadcast, () => {
+            room.players.forEach(o => o && (o.ready = false));
             sendLobby();
+          }, false, null);
+          graceId = setInterval(() => {
+            if (closed || !room) return;
+            const now = Date.now(), g = room.players[1];
+            if (g && !g.dc && now - g.lastIn > 1000) room.G.f[1].hold = 0;
+            if (g && g.dc && now - g.dcAt > Math.min(GRACE, PAUSE_BUDGET - g.pauseUsed)) dropGuest();
+          }, 1000);
+        });
+        candidate.on('connection', conn => {
+          if (closed || peer !== candidate) { try { conn.close(); } catch {} return; }
+          let accepted = false;
+          conn.on('data', raw => {
+            let m;
+            try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return; }
+            if (!m || typeof m !== 'object') return;
+            if (!accepted) {
+              if (m.t !== 'join') return;
+              const g = room.players[1];
+              if (g && typeof m.token === 'string' && g.token === m.token) {
+                if (guestConn && guestConn !== conn) {
+                  try { guestConn.send(JSON.stringify({ t: 'kicked' })); guestConn.close(); } catch {}
+                }
+                if (g.dcAt) g.pauseUsed += Math.max(3000, Date.now() - g.dcAt);
+                g.dc = false; g.dcAt = 0; g.lastIn = Date.now();
+                guestConn = conn; accepted = true;
+                room.paused = false;
+                room.G.f.forEach(F => { F.buf.length = 0; });
+                sendTo(1, { t: 'joined', room: room.id, you: 1, token: g.token });
+                sendLobby();
+                sendTo(0, { t: 'info', msg: `${g.name} ist wieder da!` });
+                return;
+              }
+              if (g) {
+                try { conn.send(JSON.stringify({ t: 'error', code: 'full', msg: 'Diese Lobby ist schon voll.' })); } catch {}
+                setTimeout(() => { try { conn.close(); } catch {} }, 100);
+                return;
+              }
+              const tok = mkToken();
+              room.players[1] = { name: cleanName(m.name), ready: false, token: tok, dc: false, dcAt: 0, pauseUsed: 0, lastIn: Date.now() };
+              guestConn = conn; accepted = true;
+              sendTo(1, { t: 'joined', room: room.id, you: 1, token: tok });
+              sendLobby();
+              return;
+            }
+            if (conn === guestConn) handleHostMsg(1, m);
+          });
+          const onDrop = () => {
+            if (conn !== guestConn || !room) return;
+            guestConn = null;
+            const g = room.players[1];
+            if (!g) return;
+            if (LIVE[room.G.phase] && g.pauseUsed < PAUSE_BUDGET) {
+              g.dc = true; g.dcAt = Date.now();
+              room.G.f[1].hold = 0; room.G.f[1].buf.length = 0;
+              room.paused = true;
+              const rem = Math.ceil(Math.min(GRACE, PAUSE_BUDGET - g.pauseUsed) / 1000);
+              sendTo(0, { t: 'info', msg: `${g.name} hat die Verbindung verloren – warte bis zu ${rem} s…` });
+              sendLobby();
+            } else dropGuest();
+          };
+          conn.on('close', onDrop);
+          conn.on('error', onDrop);
+        });
+        candidate.on('error', err => {
+          if (closed || peer !== candidate) return;
+          if (err && err.type === 'unavailable-id') {
+            try { candidate.destroy(); } catch {}
+            peer = null;
+            if (restored) {
+              if (Date.now() - retryStarted < 20000) setTimeout(openPeer, 2000);
+              else emitLocal({ t: 'error', code: 'rehost', msg: 'Lobby konnte nicht wiederhergestellt werden' });
+            } else startHost(name);
             return;
           }
-          if (conn === guestConn) handleHostMsg(1, m);
+          emitLocal({ t: 'error', code: 'p2p', msg: 'Verbindung zum Vermittlungs-Server fehlgeschlagen. Bitte nochmal versuchen.' });
         });
-        const onDrop = () => {
-          if (conn !== guestConn || !room) return;
-          guestConn = null;
-          const g = room.players[1];
-          if (!g) return;
-          if (LIVE[room.G.phase] && g.pauseUsed < PAUSE_BUDGET) {
-            g.dc = true; g.dcAt = Date.now();
-            room.G.f[1].hold = 0; room.G.f[1].buf.length = 0;
-            room.paused = true;
-            const rem = Math.ceil(Math.min(GRACE, PAUSE_BUDGET - g.pauseUsed) / 1000);
-            sendTo(0, { t: 'info', msg: `${g.name} hat die Verbindung verloren – warte bis zu ${rem} s…` });
-            sendLobby();
-          } else dropGuest();
-        };
-        conn.on('close', onDrop);
-        conn.on('error', onDrop);
-      });
-      peer.on('error', err => {
-        if (closed) return;
-        if (err && err.type === 'unavailable-id') { try { peer.destroy(); } catch {} startHost(name); return; }
-        emitLocal({ t: 'error', code: 'p2p', msg: 'Verbindung zum Vermittlungs-Server fehlgeschlagen. Bitte nochmal versuchen.' });
-      });
+      }
+      openPeer();
+    }
+
+    function startRehost(m) {
+      startHost(m.name, { code: m.room, hostTok: m.token });
     }
 
     function startGuest(roomCode, name, token) {
@@ -327,7 +398,7 @@
     return sock;
   };
   window.createBotSocket = function createBotSocket(level) {
-    let closed = false, stopTicks = null, room = null;
+    let closed = false, stopTicks = null, room = null, bot = null, botLevel = 'weak';
     const sock = {
       readyState: 0,
       onopen: null,
@@ -369,8 +440,9 @@
         return;
       }
       const selected = AI.LEVELS.indexOf(level) >= 0 ? level : 'weak';
+      botLevel = selected;
       room = {
-        id: 'BOT', G: SIM.newGame(), fr: 0, ev: [], lastPhase: 'lobby', paused: false, closed: false,
+        id: 'BOT', G: SIM.newGame(), fr: 0, ev: [], lastPhase: 'lobby', paused: false, manualPaused: false, closed: false,
         players: [{ name: cleanName(name), ready: false }, { name: `Bot (${AI.LABELS[selected]})`, ready: true }]
       };
       emitLocal({ t: 'joined', room: room.id, you: 0, bot: true, level: selected });
@@ -378,7 +450,7 @@
       SIM.startMatch(room.G);
       room.lastPhase = room.G.phase;
       sendLobby();
-      const bot = AI.create(selected, (Math.random() * 4294967296) >>> 0);
+      bot = AI.create(selected, (Math.random() * 4294967296) >>> 0);
       stopTicks = startLocalRoomLoop(room, broadcast, () => {
         room.players[0].ready = false;
         sendLobby();
@@ -390,6 +462,8 @@
         case 'ready':
           if (room.G.phase === 'lobby' || room.G.phase === 'matchEnd') {
             SIM.startMatch(room.G);
+            room.manualPaused = false;
+            bot = AI.create(botLevel, (Math.random() * 4294967296) >>> 0);
             room.players[0].ready = false;
             room.players[1].ready = true;
             room.lastPhase = room.G.phase;
@@ -397,9 +471,16 @@
           }
           break;
         case 'in':
-          if (typeof m.h === 'number' && Number.isFinite(m.h)) room.G.f[0].hold = (m.h | 0) & 15;
+          if (!room.manualPaused && typeof m.h === 'number' && Number.isFinite(m.h)) room.G.f[0].hold = (m.h | 0) & 15;
+          break;
+        case 'pause':
+          if (typeof m.on === 'boolean') {
+            room.manualPaused = m.on;
+            if (m.on) { room.G.f[0].hold = 0; room.G.f[0].buf.length = 0; }
+          }
           break;
         case 'pr': {
+          if (room.manualPaused) return;
           if (typeof m.k !== 'string' || 'pkws'.indexOf(m.k) < 0 || m.k.length !== 1) return;
           const F = room.G.f[0];
           if (F.buf.length < 6) F.buf.push({ k: m.k, t: room.G.tick });

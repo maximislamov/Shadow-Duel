@@ -9,16 +9,31 @@
 
   // ---------- state ----------
   let ws = null, you = -1, roomId = null, lobby = null, myName = '', botLevel = null, botMode = false;
-  let snaps = [], baseT = null, ping = 0, connected = false, reconnectTries = 0;
+  let snaps = [], baseT = null, ping = 0, connected = false, reconnectTries = 0, reconnectStartedAt = 0, reconnectRoom = null, reconnectTimer = 0, reconnectDeadlineTimer = 0;
+  let livePhase = null;
   let held = 0, announce = null, shake = 0, particles = [], ghostHp = [1, 1];
   const disp = [null, null], labLift = [0, 0];
   const params = new URLSearchParams(location.search);
   let urlRoom = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  let inviteRoom = urlRoom;
+  const useP2P = location.hostname.endsWith('.github.io') || location.protocol === 'file:' || params.get('p2p') === '1';
+  const hostKey = r => 'sd_p2p_host_' + r;
+  const p2pSuffix = params.get('p2p') === '1' ? '&p2p=1' : '';
+  function savedHost(r) {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(hostKey(r)) || 'null');
+      return saved && saved.code === r && saved.hostTok && saved.name ? saved : null;
+    } catch { return null; }
+  }
 
   // ---------- UI ----------
   const nameEl = $('name');
   nameEl.value = localStorage.getItem('sd_name') || '';
-  if (urlRoom) { $('btnJoin').classList.remove('hidden'); $('btnJoin').textContent = `Lobby ${urlRoom} beitreten`; $('btnCreate').classList.replace('primary', 'secondary'); }
+  if (urlRoom) {
+    $('btnJoin').classList.remove('hidden');
+    $('btnJoin').textContent = savedHost(urlRoom) ? `Lobby ${urlRoom} wiederherstellen` : `Lobby ${urlRoom} beitreten`;
+    $('btnCreate').classList.replace('primary', 'secondary');
+  }
   function getName() { const n = nameEl.value.trim().slice(0, 16) || 'Kämpfer'; localStorage.setItem('sd_name', n); return n; }
   function resetZoom() {
     if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
@@ -31,8 +46,17 @@
       }
     }
   }
-  $('btnCreate').onclick = () => { unlockAudio(); resetZoom(); myName = getName(); connect(() => send({ t: 'create', name: myName })); };
   const botPick = $('botPick'), savedBotLevel = localStorage.getItem('sd_bot_level');
+  const pauseMenu = $('pauseMenu');
+  function setConnecting(on) {
+    [$('btnCreate'), $('btnJoin'), $('btnBot'), ...document.querySelectorAll('#botPick [data-level]')].forEach(b => { b.disabled = on; });
+  }
+  $('btnCreate').onclick = () => {
+    botLevel = null; botMode = false; inviteRoom = null; urlRoom = '';
+    history.replaceState(null, '', `${location.pathname}${p2pSuffix ? '?p2p=1' : ''}`);
+    $('btnJoin').classList.add('hidden'); $('btnCreate').classList.replace('secondary', 'primary');
+    unlockAudio(); resetZoom(); myName = getName(); connect(() => send({ t: 'create', name: myName }));
+  };
   function selectBotLevel(level) {
     unlockAudio(); resetZoom(); myName = getName(); botLevel = level;
     localStorage.setItem('sd_bot_level', level);
@@ -46,7 +70,12 @@
   });
   const tokKey = r => 'sd_tok_' + r;
   function joinMsg(r) { return { t: 'join', room: r, name: myName, token: sessionStorage.getItem(tokKey(r)) || undefined }; }
-  $('btnJoin').onclick = () => { unlockAudio(); resetZoom(); myName = getName(); connect(() => send(joinMsg(urlRoom))); };
+  $('btnJoin').onclick = () => {
+    botLevel = null; botMode = false;
+    unlockAudio(); resetZoom(); myName = getName();
+    const host = useP2P ? savedHost(urlRoom) : null;
+    connect(() => send(host ? { t: 'rehost', room: host.code, name: host.name, token: host.hostTok } : joinMsg(urlRoom)));
+  };
   nameEl.addEventListener('keydown', e => { if (e.key === 'Enter') (urlRoom ? $('btnJoin') : $('btnCreate')).click(); });
   $('btnCopy').onclick = async () => {
     const v = $('link').value;
@@ -64,21 +93,57 @@
     $('btnRematch').textContent = 'Revanche';
     $('btnLeave2').textContent = 'Lobby verlassen';
     $('btnBotLevel').classList.add('hidden');
+    $('btnPause').classList.add('hidden');
+    pauseMenu.classList.add('hidden');
   }
   function leaveLobby() {
+    const restoreInvite = botMode && inviteRoom;
     if (roomId) sessionStorage.removeItem(tokKey(roomId));
     if (ws) { const w = ws; w.onclose = null; send({ t: 'leave' }); connected = false; ws = null; w.close(); }
-    roomId = null; you = -1; lobby = null; snaps = []; baseT = null; botLevel = null; botMode = false;
-    history.replaceState(null, '', location.pathname);
-    $('btnJoin').classList.add('hidden'); $('btnCreate').classList.replace('secondary', 'primary');
+    roomId = null; you = -1; lobby = null; snaps = []; baseT = null; botLevel = null; botMode = false; livePhase = null;
+    reconnectStartedAt = 0; reconnectRoom = null; clearTimeout(reconnectTimer); clearTimeout(reconnectDeadlineTimer); reconnectTimer = reconnectDeadlineTimer = 0; reconnectTries = 0;
+    setConnecting(false);
+    if (restoreInvite) {
+      urlRoom = restoreInvite;
+      history.replaceState(null, '', `${location.pathname}?room=${urlRoom}${p2pSuffix}`);
+      $('btnJoin').classList.remove('hidden');
+      $('btnJoin').textContent = `Lobby ${urlRoom} beitreten`;
+      $('btnCreate').classList.replace('primary', 'secondary');
+    } else {
+      urlRoom = '';
+      history.replaceState(null, '', location.pathname);
+      $('btnJoin').classList.add('hidden');
+      $('btnCreate').classList.replace('secondary', 'primary');
+    }
     botPick.classList.add('hidden'); restoreBotControls();
     show('home');
   }
   $('btnLeave').onclick = leaveLobby; $('btnLeave2').onclick = leaveLobby;
-  $('btnBotLevel').onclick = () => {
+  function changeBotDifficulty() {
     leaveLobby();
     botPick.classList.remove('hidden');
-  };
+  }
+  $('btnBotLevel').onclick = changeBotDifficulty;
+  function pauseBot(on) {
+    if (!botMode || livePhase !== 'fight') return;
+    if (on) {
+      held = 0; padPid = null; padSet(0);
+      sendHeld();
+      document.querySelectorAll('#touch .tb.on').forEach(b => b.classList.remove('on'));
+      send({ t: 'pause', on: true });
+      pauseMenu.classList.remove('hidden');
+      $('touch').classList.add('hidden');
+    } else {
+      send({ t: 'pause', on: false });
+      pauseMenu.classList.add('hidden');
+      $('touch').classList.toggle('hidden', !(isTouch && document.body.classList.contains('ingame')));
+    }
+  }
+  function toggleBotPause() { if (pauseMenu.classList.contains('hidden')) pauseBot(true); else pauseBot(false); }
+  $('btnPause').onclick = toggleBotPause;
+  $('btnPauseResume').onclick = () => pauseBot(false);
+  $('btnPauseLevel').onclick = changeBotDifficulty;
+  $('btnPauseHome').onclick = leaveLobby;
   if (innerHeight <= 500) document.querySelector('.keysHelp').removeAttribute('open');
 
   let toastT = 0;
@@ -91,6 +156,10 @@
     document.body.classList.toggle('ingame', inGame);
     $('touch').classList.toggle('hidden', !(inGame && isTouch));
     $('rotate').classList.toggle('game', inGame);
+    if (!inGame) {
+      $('btnPause').classList.add('hidden');
+      pauseMenu.classList.add('hidden');
+    }
     if (inGame) resetZoom();
     else { held = 0; sendHeld(); }
   }
@@ -101,7 +170,7 @@
     if (ph === 'lobby') {
       show('lobby');
       $('roomCode').textContent = roomId;
-      $('link').value = `${location.origin}${location.pathname}?room=${roomId}`;
+      $('link').value = `${location.origin}${location.pathname}?room=${roomId}${p2pSuffix}`;
       for (let i = 0; i < 2; i++) {
         const p = lobby.players[i], el = $('slot' + i);
         el.classList.toggle('ready', !!(p && p.ready));
@@ -114,6 +183,8 @@
       rb.textContent = me && me.ready ? 'Bereit ✔ (klicken zum Abbrechen)' : 'Bereit!';
       $('lobbyInfo').textContent = !op ? 'Warte auf deinen Gegner…' : (me && me.ready && !op.ready) ? `Warte bis ${op.name} bereit ist…` : (!me.ready && op.ready) ? `${op.name} ist bereit!` : '';
     } else if (ph === 'matchEnd') {
+      $('btnPause').classList.add('hidden');
+      pauseMenu.classList.add('hidden');
       const last = snaps.length ? snaps[snaps.length - 1].d : null;
       const w = typeof lobby.mw === 'number' ? lobby.mw : last ? last.mw : -1;
       $('resTitle').textContent = w === you ? 'SIEG!' : w >= 0 ? 'NIEDERLAGE' : 'UNENTSCHIEDEN';
@@ -131,9 +202,9 @@
   }
 
   // ---------- network ----------
-  const useP2P = location.hostname.endsWith('.github.io') || location.protocol === 'file:' || params.get('p2p') === '1';
   function send(m) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); }
   function connect(onOpen) {
+    setConnecting(true);
     if (ws && ws.readyState <= 1) { if (ws.readyState === 1) onOpen(); return; }
     ws = botLevel && window.createBotSocket ? window.createBotSocket(botLevel) : useP2P && window.createP2PSocket ? window.createP2PSocket() : new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
     ws.onopen = () => { connected = true; lastPong = performance.now(); onOpen(); };
@@ -141,28 +212,70 @@
     ws.onclose = e => {
       const wasIn = (connected || reconnectTries > 0) && roomId;
       connected = false; ws = null;
-      if (botLevel) {
+      if (botMode) {
         roomId = null; you = -1; lobby = null; snaps = []; reconnectTries = 0; botLevel = null; botMode = false;
+        livePhase = null; setConnecting(false);
+        clearTimeout(reconnectTimer); clearTimeout(reconnectDeadlineTimer); reconnectTimer = reconnectDeadlineTimer = 0; reconnectStartedAt = 0; reconnectRoom = null;
         history.replaceState(null, '', location.pathname);
         restoreBotControls(); show('home');
       } else if (e.code === 1013) {
+        setConnecting(false);
         const rid = roomId;
         $('homeErr').textContent = e.reason === 'ip' ? 'Zu viele Verbindungen von deinem Netzwerk. Schließe andere Tabs und versuche es gleich nochmal.' : 'Server ist gerade voll. Bitte gleich nochmal versuchen.';
         roomId = null; you = -1; lobby = null; snaps = []; reconnectTries = 0; show('home');
         if (rid) { urlRoom = rid; $('btnJoin').classList.remove('hidden'); $('btnJoin').textContent = `Lobby ${rid} beitreten`; $('btnCreate').classList.replace('primary', 'secondary'); }
       } else if (e.code === 4001) {
+        setConnecting(false);
         if (roomId) sessionStorage.removeItem(tokKey(roomId));
         roomId = null; you = -1; lobby = null; snaps = [];
         history.replaceState(null, '', location.pathname);
         show('home'); $('homeErr').textContent = 'Das Spiel läuft jetzt in einem anderen Tab.';
+      } else if (wasIn && useP2P) {
+        const rid = roomId; snaps = []; baseT = null;
+        retryP2P(rid);
       } else if (wasIn && reconnectTries < 8) {
+        setConnecting(true);
         reconnectTries++;
         toast('Verbindung verloren – verbinde neu…');
         const rid = roomId; snaps = []; baseT = null;
         setTimeout(() => connect(() => send(joinMsg(rid))), 500 * reconnectTries);
-      } else if (!roomId) { $('homeErr').textContent = 'Server nicht erreichbar.'; }
-      else { you = -1; lobby = null; updateUI(); $('homeErr').textContent = 'Verbindung verloren. Seite neu laden.'; }
+      } else if (!roomId) { setConnecting(false); botLevel = null; botMode = false; restoreBotControls(); $('homeErr').textContent = 'Server nicht erreichbar.'; }
+      else { setConnecting(false); you = -1; lobby = null; updateUI(); $('homeErr').textContent = 'Verbindung verloren. Seite neu laden.'; }
     };
+  }
+  function retryP2P(rid) {
+    setConnecting(true);
+    if (!reconnectStartedAt) {
+      reconnectStartedAt = performance.now(); reconnectRoom = rid;
+      reconnectDeadlineTimer = setTimeout(finishP2PReconnect, 20000);
+    }
+    if (performance.now() - reconnectStartedAt >= 20000) {
+      finishP2PReconnect();
+      return;
+    }
+    reconnectTries++;
+    toast('Verbindung verloren – verbinde neu…');
+    clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => {
+      if (performance.now() - reconnectStartedAt >= 20000) { finishP2PReconnect(); return; }
+      if (!ws && reconnectRoom) connect(() => send(joinMsg(reconnectRoom)));
+    }, Math.min(2000, reconnectTries * 500));
+  }
+  function finishP2PReconnect() {
+    const rid = reconnectRoom || roomId;
+    clearTimeout(reconnectTimer); clearTimeout(reconnectDeadlineTimer); reconnectTimer = reconnectDeadlineTimer = 0; reconnectStartedAt = 0; reconnectRoom = null; reconnectTries = 0;
+    if (ws) { const current = ws; ws = null; current.onclose = null; current.close(); }
+    connected = false; roomId = null; you = -1; lobby = null; snaps = []; livePhase = null;
+    setConnecting(false);
+    if (rid) {
+      urlRoom = rid;
+      history.replaceState(null, '', `${location.pathname}?room=${urlRoom}${p2pSuffix}`);
+      $('btnJoin').classList.remove('hidden');
+      $('btnJoin').textContent = `Lobby ${urlRoom} beitreten`;
+      $('btnCreate').classList.replace('primary', 'secondary');
+    }
+    show('home');
+    $('homeErr').textContent = 'Der Host hat die Lobby verlassen.';
   }
   setInterval(() => {
     send({ t: 'ping', c: performance.now() });
@@ -173,17 +286,25 @@
   function onMsg(m) {
     switch (m.t) {
       case 'joined':
-        you = m.you; roomId = m.room; reconnectTries = 0; botMode = !!m.bot; $('homeErr').textContent = '';
+        you = m.you; roomId = m.room; reconnectTries = 0; botMode = !!m.bot; livePhase = null; $('homeErr').textContent = '';
+        clearTimeout(reconnectTimer); clearTimeout(reconnectDeadlineTimer); reconnectTimer = reconnectDeadlineTimer = 0; reconnectStartedAt = 0; reconnectRoom = null;
+        setConnecting(false);
         if (m.token) sessionStorage.setItem(tokKey(m.room), m.token);
         if (m.bot) {
           botLevel = m.level || botLevel;
           sessionStorage.removeItem(tokKey(m.room));
-        } else history.replaceState(null, '', `${location.pathname}?room=${roomId}`);
+        } else {
+          botLevel = null; inviteRoom = null; urlRoom = roomId;
+          history.replaceState(null, '', `${location.pathname}?room=${roomId}${p2pSuffix}`);
+        }
         break;
       case 'lobby':
         if (lobby && lobby.paused && !m.paused) { baseT = null; jit = 8; DELAY = 60; snaps = []; }
         lobby = m; updateUI(); break;
       case 's': {
+        livePhase = m.p;
+        $('btnPause').classList.toggle('hidden', !(botMode && m.p === 'fight'));
+        if (m.p !== 'fight') pauseMenu.classList.add('hidden');
         const t = performance.now();
         const est = t - m.n * TICKMS;
         if (!snaps.length) ghostHp = m.f.map(x => Math.max(0, Math.min(1, x[5] / C.HP)));
@@ -195,9 +316,19 @@
         break;
       }
       case 'error':
+        if (useP2P && reconnectStartedAt && ['noroom', 'p2p', 'nop2p'].includes(m.code)) {
+          const current = ws;
+          ws = null; connected = false;
+          if (current) { current.onclose = null; current.close(); }
+          retryP2P(reconnectRoom || roomId);
+          break;
+        }
+        botLevel = null; botMode = false; livePhase = null;
+        setConnecting(false);
+        restoreBotControls();
         $('homeErr').textContent = m.msg; you = -1; lobby = null; snaps = [];
         if (ws) { connected = false; const w = ws; ws = null; w.onclose = null; w.close(); }
-        if (m.code === 'noroom' || m.code === 'full') { history.replaceState(null, '', location.pathname); $('btnJoin').classList.add('hidden'); $('btnCreate').classList.replace('secondary', 'primary'); roomId = null; }
+        if (m.code === 'noroom' || m.code === 'full') { urlRoom = ''; history.replaceState(null, '', `${location.pathname}${p2pSuffix ? '?p2p=1' : ''}`); $('btnJoin').classList.add('hidden'); $('btnCreate').classList.replace('secondary', 'primary'); roomId = null; }
         show('home');
         break;
       case 'info': toast(m.msg); break;
@@ -212,8 +343,16 @@
   let sentHeld = -1;
   function sendHeld() { if (held !== sentHeld) { sentHeld = held; send({ t: 'in', h: held }); } }
   function inGame() { return lobby && lobby.phase !== 'lobby' && lobby.phase !== 'matchEnd'; }
+  function pauseUiTarget(e) { return !!(e.target.closest && e.target.closest('#btnPause, #pauseMenu')); }
+  function touchInputPaused() { return botMode && !pauseMenu.classList.contains('hidden'); }
   addEventListener('keydown', e => {
     if (e.target && e.target.tagName === 'INPUT') return;
+    if (botMode && (e.code === 'Escape' || e.code === 'KeyP')) {
+      if (!e.repeat) toggleBotPause();
+      e.preventDefault();
+      return;
+    }
+    if (botMode && !pauseMenu.classList.contains('hidden')) return;
     if (!inGame()) return;
     if (HOLD[e.code]) { held |= HOLD[e.code]; sendHeld(); e.preventDefault(); }
     else if (PRESS[e.code]) { if (!e.repeat) send({ t: 'pr', k: PRESS[e.code] }); e.preventDefault(); }
@@ -222,11 +361,11 @@
   addEventListener('blur', () => { held = 0; sendHeld(); });
   const zoomed = () => !!(window.visualViewport && window.visualViewport.scale > 1.05);
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => { if (inGame() && !zoomed()) e.preventDefault(); }, { passive: false }));
-  $('touch').addEventListener('touchstart', e => { if (inGame()) e.preventDefault(); }, { passive: false });
-  $('touch').addEventListener('touchmove', e => { if (inGame()) e.preventDefault(); }, { passive: false });
+  $('touch').addEventListener('touchstart', e => { if (inGame() && !pauseUiTarget(e) && !touchInputPaused()) e.preventDefault(); }, { passive: false });
+  $('touch').addEventListener('touchmove', e => { if (inGame() && !pauseUiTarget(e) && !touchInputPaused()) e.preventDefault(); }, { passive: false });
   $('touch').addEventListener('dblclick', e => e.preventDefault());
-  $('stage').addEventListener('touchstart', e => { if (inGame() && !(zoomed() && e.touches.length > 1)) e.preventDefault(); }, { passive: false });
-  $('stage').addEventListener('touchmove', e => { if (inGame() && !(zoomed() && e.touches.length > 1)) e.preventDefault(); }, { passive: false });
+  $('stage').addEventListener('touchstart', e => { if (inGame() && !pauseUiTarget(e) && !(zoomed() && e.touches.length > 1)) e.preventDefault(); }, { passive: false });
+  $('stage').addEventListener('touchmove', e => { if (inGame() && !pauseUiTarget(e) && !(zoomed() && e.touches.length > 1)) e.preventDefault(); }, { passive: false });
   $('stage').addEventListener('dblclick', e => e.preventDefault());
   addEventListener('orientationchange', () => setTimeout(resetZoom, 100));
   if (matchMedia) try { matchMedia('(orientation: landscape)').addEventListener('change', () => setTimeout(resetZoom, 100)); } catch { }
@@ -244,13 +383,13 @@
     const dx = e.clientX - cx, dy = e.clientY - cy, dz = r.height * 0.16;
     padSet((dx < -dz ? 1 : 0) | (dx > dz ? 2 : 0) | (dy < -dz ? 4 : 0) | (dy > dz ? 8 : 0));
   }
-  pad.addEventListener('pointerdown', e => { e.preventDefault(); unlockAudio(); padPid = e.pointerId; try { pad.setPointerCapture(e.pointerId); } catch { } padPos(e); });
-  pad.addEventListener('pointermove', e => { if (e.pointerId === padPid) padPos(e); });
+  pad.addEventListener('pointerdown', e => { if (touchInputPaused()) return; e.preventDefault(); unlockAudio(); padPid = e.pointerId; try { pad.setPointerCapture(e.pointerId); } catch { } padPos(e); });
+  pad.addEventListener('pointermove', e => { if (!touchInputPaused() && e.pointerId === padPid) padPos(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => pad.addEventListener(ev, e => { if (e.pointerId === padPid) { padPid = null; padSet(0); } }));
   pad.addEventListener('contextmenu', e => e.preventDefault());
   document.querySelectorAll('#touch .acts .tb').forEach(b => {
     const h = Number(b.dataset.h || 0), k = b.dataset.k;
-    const down = e => { e.preventDefault(); unlockAudio(); b.classList.add('on'); if (h) { held |= h; sendHeld(); } else send({ t: 'pr', k }); };
+    const down = e => { if (touchInputPaused()) return; e.preventDefault(); unlockAudio(); b.classList.add('on'); if (h) { held |= h; sendHeld(); } else send({ t: 'pr', k }); };
     const up = e => { e.preventDefault(); b.classList.remove('on'); if (h) { held &= ~h; sendHeld(); } };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);

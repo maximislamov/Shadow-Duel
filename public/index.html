@@ -68,8 +68,15 @@
     <button id="btnLeave2" class="secondary">Lobby verlassen</button>
     <button id="btnBotLevel" class="secondary hidden">Schwierigkeit ändern</button>
   </div>
+  <div id="pauseMenu" class="panel pause-panel hidden" role="dialog" aria-modal="true" aria-label="Pause">
+    <h2>Pause</h2>
+    <button id="btnPauseResume" class="primary">Weiter</button>
+    <button id="btnPauseLevel" class="secondary">Schwierigkeit ändern</button>
+    <button id="btnPauseHome" class="secondary">Hauptmenü</button>
+  </div>
 </div>
 
+<button id="btnPause" class="hidden" aria-label="Pause">❚❚</button>
 <div id="touch" class="hidden">
   <div class="pad">
     <button data-h="1" class="tb l">◀</button>
@@ -86,7 +93,7 @@
 </div>
 <div id="toast"></div>
 <div id="net"></div>
-<div id="rotate"><div><svg class="rot" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#ff9a4f" stroke-width="3"><rect x="20" y="6" width="24" height="44" rx="4"/><circle cx="32" cy="43" r="2" fill="#ff9a4f"/><path d="M50 30a20 20 0 0 1-8 22M42 52l1-7M42 52l7-1" stroke-linecap="round"/></svg>Bitte das Handy ins Querformat drehen</div></div>
+<div id="rotate"><div><svg class="rot" width="64" height="64" viewBox="0 0 64 64" fill="none" stroke="#ff9a4f" stroke-width="3"><rect x="20" y="6" width="24" height="44" rx="4"/><circle cx="32" cy="43" r="2" fill="#ff9a4f"/><path d="M50 30a20 20 0 0 1-8 22M42 52l1-7M42 52l7-1" stroke-linecap="round"/></svg>Bitte das Gerät ins Querformat drehen</div></div>
 <script src="sim.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="ai.js"></script>
