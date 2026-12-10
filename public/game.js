@@ -649,7 +649,7 @@
       else if (k === 'orb') { if (big === 3) noise(0.12, 3000, 'highpass', 0.35); else if (big === 1) { noise(0.4, 300, 'lowpass', 0.8); tone(80, 40, 0.4, 0.4); } else { tone(big === 2 ? 400 : 200, big === 2 ? 1000 : 600, 0.4, 0.25, 'sawtooth'); tone(100, 300, 0.4, 0.2); } }
       else if (k === 'ko') { tone(120, 30, 1.2, 0.9); noise(0.5, 500, 'lowpass', 0.8); }
       else if (k === 'gong') { tone(196, 190, 1.8, 0.35); tone(392, 385, 1.4, 0.15); tone(587, 580, 1.0, 0.08); }
-      else if (k === 'ab') { tone(300, 720, 0.18, 0.18, 'triangle'); }
+      else if (k === 'ab') { tone(300, 720, 0.18, 0.18, 'triangle'); tone(120, 40, 0.7, 0.26, 'sine'); tone(900, 1900, 0.3, 0.05, 'triangle'); }
       else if (k === 'buff') { tone(420, 900, 0.35, 0.2); tone(630, 1300, 0.3, 0.08, 'triangle'); }
       else if (k === 'smoke') noise(0.35, 600, 'lowpass', 0.5);
       else if (k === 'clash') { noise(0.3, 800, 'bandpass', 0.7); tone(300, 80, 0.3, 0.4); }
@@ -887,13 +887,17 @@
 
   function atkPose(a, st) {
     const A = ATK[a];
-    const base = a === 'sweep' ? PO.crouch : A.air ? PO.jump : PO.idle;
     if (!A) return PO.idle;
+    const base = a === 'sweep' ? PO.crouch : A.air ? PO.jump : PO.idle;
     if (a === 'asn_roll') return PO.tuck;
     const Wp = PO[a + '_w'] || (a === 'sweep' ? PO.crouch : A.air ? base : PO.special_w), Sp = PO[a + '_s'] || PO.special_s;
-    if (st < A.su) { const u = st / A.su; return u < 0.6 ? lerpP(base, Wp, ease(u / 0.6)) : lerpP(Wp, Sp, bOut((u - 0.6) / 0.4)); }
-    if (st < A.su + A.ac || A.rc === 0) return Sp;
-    return lerpP(Sp, base, ease(Math.min(1, (st - A.su - A.ac) / A.rc)));
+    if (st < A.su) {
+      const u = st / A.su, w = ease(Math.min(1, u / 0.6)), p = u < 0.6 ? lerpP(base, Wp, w) : lerpP(Wp, Sp, bOut((u - 0.6) / 0.4));
+      p.lean += u < 0.6 ? -6 * w : -6 + 14 * ease((u - 0.6) / 0.4); return p;
+    }
+    if (st < A.su + A.ac || A.rc === 0) { const p = Object.assign({}, Sp); p.lean += 8; return p; }
+    const v = ease(Math.min(1, (st - A.su - A.ac) / A.rc)), p = lerpP(Sp, base, v);
+    p.lean += 8 * (1 - v); return p;
   }
   function targetPose(F, O, ph) {
     const t = performance.now() / 1000;
@@ -914,7 +918,7 @@
       case 'hop': p = F.st < 18 ? PO.tuck : PO.jump; break;
       case 'land': p = PO.land; break;
       case 'bstun': p = F.cr ? Object.assign({}, PO.block, { lean: 18, fL: 85, fK: -120, bL: 15, bK: -125 }) : PO.block; break;
-      case 'hit': p = PO.hit; break;
+      case 'hit': p = F.st < 6 ? Object.assign({}, PO.hit, { lean: PO.hit.lean - 14, head: PO.hit.head - 14, fA: PO.hit.fA + 25 }) : PO.hit; break;
       case 'down': case 'ko': p = PO.down; break;
       case 'win': p = Object.assign({}, PO.win, { fA: 168 + Math.sin(t * 6) * 6 }); break;
       default: {
@@ -1201,7 +1205,7 @@
         const F = curS && curS.f[e.i];
         if (F && e.ab !== undefined) {
           const ab = (CH[F.ch] || CH[0]).ab[e.ab];
-          if (ab) { sfx('ab'); pushP({ text: ab.n, x: F.x, y: GY - F.y - 250, l: 1.3, col: '#e2c2ff', sz: 22 }); }
+          if (ab) { sfx('ab'); abCut = { i: e.i, ch: F.ch || 0, n: ab.n, t: performance.now(), dur: C.CS * TICKMS }; shake = Math.max(shake, 8); }
         }
         break;
       }
@@ -1660,6 +1664,62 @@
       else { pt.x += pt.vx * dt / 16; pt.y += pt.vy * dt / 16; pt.vy += 0.4 * dt / 16; ctx.fillStyle = pt.c; ctx.globalAlpha = Math.min(1, pt.l); ctx.fillRect(pt.x, pt.y, pt.s, pt.s); ctx.globalAlpha = 1; }
     }
   }
+  // ---------- ability cutscene ----------
+  const CUT_COL = ['178,140,255', '255,90,74', '255,194,74', '93,255,106'];
+  let abCut = null;
+  const dispV = [null, null];
+  function springPose(i, tp, dt, K, D) {
+    if (!disp[i] || !dispV[i]) { disp[i] = Object.assign({}, tp); dispV[i] = {}; for (const k of KEYS) dispV[i][k] = 0; return; }
+    const x = disp[i], v = dispV[i], h = Math.min(3, dt / 16.7), n = Math.max(1, Math.ceil(h)), hh = h / n;
+    for (let j = 0; j < n; j++) for (const k of KEYS) { v[k] += ((tp[k] - x[k]) * K - v[k] * D) * hh; x[k] += v[k] * hh; }
+  }
+  const cutEnv = u => u < 0.18 ? ease(u / 0.18) : u > 0.82 ? ease((1 - u) / 0.18) : 1;
+  function cutU(now) {
+    if (!abCut) return -1;
+    const u = (now - abCut.t) / abCut.dur;
+    if (u >= 1) { abCut = null; return -1; }
+    return Math.max(0, u);
+  }
+  function drawCutBg(F, u, e, now) {
+    const col = CUT_COL[abCut.ch] || CUT_COL[0], cx = F.x, cy = GY - F.y - 110;
+    ctx.save();
+    ctx.fillStyle = `rgba(0,0,0,${0.6 * e})`; ctx.fillRect(-W, -H, W * 3, H * 3);
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 230);
+    g.addColorStop(0, `rgba(${col},${0.55 * e})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.fillRect(cx - 240, cy - 240, 480, 480);
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 26; k++) {
+      const a = k / 26 * Math.PI * 2 + now / 900, r0 = 150 + ((k * 37 + now * 0.9) % 120), r1 = r0 + 260 + (k % 3) * 90;
+      ctx.strokeStyle = `rgba(${col},${0.32 * e})`; ctx.lineWidth = 2 + (k % 4);
+      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawCutOverlay(F, u, e, now) {
+    const col = CUT_COL[abCut.ch] || CUT_COL[0], chd = CH[abCut.ch] || CH[0], dir = F.x < 640 ? 1 : -1;
+    ctx.save();
+    if (u < 0.1) { ctx.fillStyle = `rgba(255,255,255,${(0.1 - u) / 0.1 * 0.55})`; ctx.fillRect(0, 0, W, H); }
+    const bh = 70 * e;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, bh); ctx.fillRect(0, H - bh, W, bh);
+    ctx.globalAlpha = e;
+    const ex = 640 - dir * 330, rr = 120 + 30 * ease(Math.min(1, u / 0.3));
+    ctx.strokeStyle = `rgba(${col},0.35)`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(ex, 300, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, 300, rr * 0.78, now / 300, now / 300 + Math.PI * 1.5); ctx.stroke();
+    const sl = 1 - ease(Math.min(1, u / 0.22)), ox = -dir * 760 * sl, y0 = 470;
+    ctx.translate(ox, 0);
+    const gr = ctx.createLinearGradient(dir > 0 ? 0 : W, 0, dir > 0 ? W : 0, 0);
+    gr.addColorStop(0, `rgba(${col},0.95)`); gr.addColorStop(0.55, `rgba(${col},0.55)`); gr.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = gr; ctx.beginPath();
+    ctx.moveTo(dir > 0 ? -40 : W + 40, y0); ctx.lineTo(dir > 0 ? 900 : W - 900, y0); ctx.lineTo(dir > 0 ? 840 : W - 840, y0 + 92); ctx.lineTo(dir > 0 ? -40 : W + 40, y0 + 92); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(dir > 0 ? -40 : W - 900, y0 - 4, 940, 3);
+    ctx.textAlign = dir > 0 ? 'left' : 'right'; ctx.textBaseline = 'alphabetic';
+    const tx = dir > 0 ? 70 : W - 70;
+    ctx.font = 'bold 22px "Trebuchet MS",sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(chd.name.toUpperCase() + ' · ' + chd.role, tx, y0 + 28);
+    ctx.font = 'italic bold 52px "Trebuchet MS",sans-serif'; ctx.shadowColor = `rgb(${col})`; ctx.shadowBlur = 18; ctx.fillStyle = '#fff';
+    ctx.fillText(abCut.n.toUpperCase() + '!', tx + dir * 12 * Math.sin(now / 60) * (u < 0.3 ? 1 : 0), y0 + 80);
+    ctx.restore();
+  }
   // ---------- main loop ----------
   const preview = S.newGame();
   let curS = null;
@@ -1670,6 +1730,7 @@
     let s = sample(now);
     if (!s) { S.step(preview); s = unpack(S.pack(preview), null, 0); }
     curS = s;
+    const cu = cutU(now), ce = cu >= 0 ? cutEnv(cu) : 0, cF = cu >= 0 && s.p === 'fight' ? s.f[abCut.i] : null;
     curMap = cleanMap(s.m);
     if (!snaps.length && params.has('map')) curMap = cleanMap(Number(params.get('map')));
     bg = BGS[curMap];
@@ -1685,17 +1746,21 @@
     if (fin && !finOn) fin = null;
     if (finOn) drawFinisher(now, dt);
     else {
+    if (cF) {
+      const z = 1 + 0.3 * ce, tx = Math.max(640 / z, Math.min(W - 640 / z, cF.x)), ty = Math.max(360 / z, Math.min(H - 360 / z, GY - cF.y - 120));
+      ctx.translate(640, 360); ctx.scale(z, z); ctx.translate(-(640 + (tx - 640) * ce), -(360 + (ty - 360) * ce));
+    }
     ctx.drawImage(bg, 0, 0);
     drawAmbient(now, dt, curMap);
+    if (cF) drawCutBg(cF, cu, ce, now);
 
     // fighters (draw opponent first so "me" is on top)
     const order = you === 1 ? [0, 1] : [1, 0];
-    const k = 1 - Math.pow(0.55, dt / 16.7), ka = 1 - Math.pow(0.2, dt / 16.7);
     for (const i of order) {
       const F = s.f[i], O = s.f[1 - i];
-      const tp = targetPose(F, O, s.p);
-      if (!disp[i]) disp[i] = tp;
-      disp[i] = lerpP(disp[i], tp, F.s === 'attack' ? ka : k);
+      let tp = targetPose(F, O, s.p);
+      if (cF && i === abCut.i) { tp = lerpP(tp, PO.special_w, 0.65 * ce); tp.lean += Math.sin(now / 90) * 2 * ce; }
+      springPose(i, tp, dt, F.s === 'attack' ? 0.6 : F.s === 'hit' ? 0.65 : 0.22, F.s === 'attack' ? 1.15 : F.s === 'hit' ? 1.2 : 0.78);
       const nm = lobby && lobby.players[i] ? lobby.players[i].name : (snaps.length ? '' : (i ? 'Gegner' : 'Du'));
       labLift[i] = Math.abs(F.x - O.x) < 180 && i !== (you >= 0 ? you : 0) ? 26 : 0;
       drawFighter(F, disp[i], i, i === you, nm, now);
@@ -1708,6 +1773,7 @@
     }
     ctx.restore();
 
+    if (cF && !finOn) drawCutOverlay(cF, cu, ce, now);
     if (document.body.classList.contains('finishing') !== !!finOn) document.body.classList.toggle('finishing', !!finOn);
     if (finOn) { finOverlay(now); ctx.lineJoin = 'miter'; }
     else if (you >= 0 && lobby && lobby.phase !== 'lobby') hud(s, now);

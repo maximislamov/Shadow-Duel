@@ -22,7 +22,7 @@ function run(G, n, fn) { const ev = {}; for (let i = 0; i < n; i++) { fn && fn(i
 // 5) SOCD
 { const G = fight(), a = G.f[0]; const x0 = a.x; run(G, 30, () => { a.hold = 3; }); ok(a.x === x0, 'L+R neutral'); }
 // 6) projectile cleared after round end
-{ const G = fight(), a = G.f[0], b = G.f[1]; a.ch = 2; a.en = 100; a.buf.push({ k: 's', t: G.tick }); run(G, 16); b.hp = 0; run(G, 2);
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.ch = 2; a.en = 100; a.buf.push({ k: 's', t: G.tick }); run(G, 16 + S.C.CS); b.hp = 0; run(G, 2);
   ok(G.phase === 'roundEnd' && G.proj.length === 0, 'projectiles cleared on round end'); }
 // 7) crouch toggle in blockstun
 { const G = fight(), a = G.f[0], b = G.f[1]; b.s = 'bstun'; b.stun = 20; b.st = 0; b.hold = 2 | 8; run(G, 1); ok(b.cr, 'can crouch during blockstun'); }
@@ -51,11 +51,11 @@ for (const k of ['1', '2', '3', '4']) { const G = fight(), a = G.f[0]; a.ch = 2;
 // Shadow step: defender can block in the new direction, corner landing faces opponent
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 500; b.x = 700; a.ch = 0; a.en = 100;
   a.buf.push({ k: '1', t: G.tick }); const hp0 = b.hp;
-  run(G, 30, () => { b.hold = a.x > b.x ? 1 : 2; });
+  run(G, 30 + S.C.CS, () => { b.hold = a.x > b.x ? 1 : 2; });
   ok(a.x > b.x && hp0 - b.hp <= 3, `shadow step blockable from new side: hpLoss=${hp0 - b.hp}`); }
 for (const [bx, ax, slot] of [[1210, 1000, 0], [70, 300, 0], [1210, 1000, 1], [70, 300, 1]]) {
   const G = fight(), a = G.f[slot], b = G.f[1 - slot]; a.x = ax; b.x = bx; a.ch = 0; a.en = 100;
-  a.buf.push({ k: '1', t: G.tick }); run(G, 12);
+  a.buf.push({ k: '1', t: G.tick }); run(G, 12 + S.C.CS);
   ok(a.x !== b.x && a.f === (b.x > a.x ? 1 : -1), `corner shadow step faces opponent (slot ${slot}, O=${bx})`); }
 // walking forward passes through the opponent (also out of a corner), walking back does not
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 660; run(G, 50, () => { a.hold = 2; });
@@ -82,3 +82,12 @@ for (const [bx, ax, slot] of [[1210, 1000, 0], [70, 300, 0], [1210, 1000, 1], [7
   ok(a.x > b.x, `corner neutral jump crosses over: a=${a.x | 0} b=${b.x | 0}`); }
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 1210; b.x = 1162; a.f = -1; b.f = 1; run(G, 60, i => { a.hold = i < 2 ? 4 : 0; });
   ok(a.x < b.x, `right corner neutral jump crosses over: a=${a.x | 0} b=${b.x | 0}`); }
+
+// Ability cutscene: freezes the simulation for C.CS ticks and drops buffered inputs
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.en = 100; a.buf.push({ k: '1', t: G.tick }); S.step(G);
+  ok(G.cs === S.C.CS, `ability starts cutscene: cs=${G.cs}`);
+  const ax = a.x, bx = b.x, tm = G.timer, st = a.st; b.hold = 2; b.buf.push({ k: 'p', t: G.tick });
+  for (let i = 0; i < S.C.CS; i++) S.step(G);
+  ok(G.cs === 0 && a.x === ax && b.x === bx && G.timer === tm && a.st === st && b.buf.length === 0, `cutscene freezes fighters and timer: st=${a.st} timer=${G.timer}`);
+  S.step(G); ok(a.st === st + 1, 'simulation resumes after cutscene'); }
+ok(S.CH.every(c => c.ab[0].cd >= 480 && c.ab[0].cost >= 35), 'abilities are rarer (cd >= 8 s, cost >= 35)');

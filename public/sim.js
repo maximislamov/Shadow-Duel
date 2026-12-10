@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8, BSF: 0.65 };
+  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8, BSF: 0.65, CS: 48 };
   const ATK = {
     punch: { su: 5, ac: 4, rc: 10, dmg: 6, rng: [10, 102], h: [110, 170], kb: 4, hs: 15, bs: 9, en: 7, lvl: 'high' },
     kick: { su: 8, ac: 5, rc: 15, dmg: 9, rng: [10, 130], h: [50, 125], kb: 7, hs: 19, bs: 11, en: 9, lvl: 'mid' },
@@ -41,13 +41,13 @@
   // Abilities: k = kind; atk = attack state used while casting (see ATK entries below)
   const CH = [
     { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.08, desc: 'Schnell und vielseitig, +8 % Schaden.',
-      ab: [{ n: 'Schattenschritt', s: 'Schatten', d: 'Taucht hinter dem Gegner auf und schlägt sofort zu, wirft um.', cost: 35, cd: 420, atk: 'kage_shadow' }] },
-    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.0, back: 2.8, dmg: 1.02, desc: 'Schwere Hiebe, +2 % Schaden.',
-      ab: [{ n: 'Iaido', s: 'Iaido', d: 'Blitzschneller Sprint-Schnitt über die halbe Arena.', cost: 35, cd: 330, atk: 'ronin_iaido' }] },
+      ab: [{ n: 'Schattenschritt', s: 'Schatten', d: 'Taucht hinter dem Gegner auf und schlägt sofort zu, wirft um.', cost: 45, cd: 720, atk: 'kage_shadow' }] },
+    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.4, back: 3.0, dmg: 1.12, desc: 'Schwere Hiebe, +12 % Schaden.',
+      ab: [{ n: 'Iaido', s: 'Iaido', d: 'Blitzschneller Sprint-Schnitt über die halbe Arena.', cost: 45, cd: 600, atk: 'ronin_iaido' }] },
     { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, def: 0.88, desc: 'Zäh: nimmt 12 % weniger Schaden. Stark auf Distanz.',
-      ab: [{ n: 'Chi-Welle', s: 'Chi', d: 'Schnelle Energiewelle, die Chi kostet.', cost: 30, cd: 240, atk: 'monk_chi' }] },
+      ab: [{ n: 'Chi-Welle', s: 'Chi', d: 'Schnelle Energiewelle, die Chi kostet.', cost: 40, cd: 480, atk: 'monk_chi' }] },
     { id: 'assassin', name: 'Assassine', role: 'Giftmischerin', price: 400, walk: 4.6, back: 3.3, desc: 'Schnell, flink und giftig.',
-      ab: [{ n: 'Giftklinge', s: 'Gift', d: '6 s lang vergiftet jeder Treffer den Gegner.', cost: 25, cd: 520, atk: 'asn_poison' }] }
+      ab: [{ n: 'Giftklinge', s: 'Gift', d: '6 s lang vergiftet jeder Treffer den Gegner.', cost: 35, cd: 840, atk: 'asn_poison' }] }
   ];
   Object.assign(ATK, {
     kage_shadow: { su: 13, actAt: 10, ac: 6, rc: 23, act: 'tele', dmg: 11, rng: [0, 125], h: [30, 175], kb: 9, hs: 22, bs: 14, en: 6, lvl: 'mid', kd: true },
@@ -82,14 +82,14 @@
       cd: [0], bd: 0, ba: 0, bh: 0, bp: 0, ps: 0, hc: 0 };
   }
   function newGame() {
-    return { phase: 'lobby', pt: 0, round: 1, timer: C.ROUND, tick: 0, hs: 0, lo: [[0, 0], [0, 0]], f: [newFighter(0), newFighter(1)], proj: [], ev: [], rw: -1, mw: -1, map: 0 };
+    return { phase: 'lobby', pt: 0, round: 1, timer: C.ROUND, tick: 0, hs: 0, cs: 0, lo: [[0, 0], [0, 0]], f: [newFighter(0), newFighter(1)], proj: [], ev: [], rw: -1, mw: -1, map: 0 };
   }
   function resetRound(G) {
     for (let i = 0; i < 2; i++) {
       const o = G.f[i], n = newFighter(i, G.lo[i]);
       n.wins = o.wins; n.hold = o.hold; n.en = Math.round(o.en * 0.5); G.f[i] = n;
     }
-    G.proj = []; G.timer = C.ROUND; G.phase = 'countdown'; G.pt = C.CD; G.rw = -1; G.hs = 0;
+    G.proj = []; G.timer = C.ROUND; G.phase = 'countdown'; G.pt = C.CD; G.rw = -1; G.hs = 0; G.cs = 0;
     G.ev.push({ e: 'round', r: G.round });
   }
   function setLoadout(G, i, ch, wp) { G.lo[i] = cleanLoad(ch, wp); G.f[i].ch = G.lo[i][0]; G.f[i].wp = G.lo[i][1]; }
@@ -135,6 +135,7 @@
       const ab = CH[F.ch].ab[ai];
       if (F.cd[ai] > 0 || F.en < ab.cost) return false;
       F.en -= ab.cost; F.cd[ai] = ab.cd;
+      G.cs = C.CS;
       return begin(G, F, ab.atk, { ab: ai });
     }
     return begin(G, F, normalFor(F, p, D));
@@ -389,6 +390,7 @@
   }
 
   function step(G) {
+    if (G.cs > 0) { G.cs--; for (const F of G.f) F.buf.length = 0; return; }
     if (G.hs > 0) { G.hs--; return; }
     G.tick++;
     const ctl = G.phase === 'fight';
@@ -423,7 +425,7 @@
   const r1 = v => Math.round(v * 10) / 10;
   function pack(G) {
     return {
-      t: 's', m: G.map, p: G.phase, pt: G.pt, r: G.round, tm: G.timer, rw: G.rw, mw: G.mw,
+      t: 's', m: G.map, cs: G.cs || 0, p: G.phase, pt: G.pt, r: G.round, tm: G.timer, rw: G.rw, mw: G.mw,
       f: G.f.map(F => [r1(F.x), r1(F.y), F.f, F.s, F.st, F.hp, Math.floor(F.en), F.atk, F.cr ? 1 : 0, F.dir, F.back ? 1 : 0, F.wins, F.inv > 0 ? 1 : 0, F.combo,
         F.ch, F.wp, F.cd.map(c => Math.ceil(c / 6)), (F.bd > 0 ? 1 : 0) | (F.ba > 0 ? 2 : 0) | (F.bh > 0 ? 4 : 0) | (F.bp > 0 ? 8 : 0) | (F.ps > 0 ? 16 : 0)]),
       j: G.proj.map(P => [r1(P.x), P.vx > 0 ? 1 : -1, P.o, P.t])
