@@ -105,6 +105,7 @@
     pauseMenu.classList.add('hidden');
   }
   function leaveLobby() {
+    abCut = null;
     fin = null; resultAt = 0;
     const restoreInvite = botMode && inviteRoom;
     if (roomId) SS.removeItem(tokKey(roomId));
@@ -244,6 +245,7 @@
   function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
 
   function show(id) {
+    abCut = null;
     ['home', 'lobby', 'result'].forEach(p => $(p).classList.toggle('hidden', p !== id));
     if (id === 'result') { announce = null; const r = $('result'); r.style.pointerEvents = 'none'; setTimeout(() => { r.style.pointerEvents = ''; }, 450); }
     if (id !== null) document.body.classList.remove('finishing');
@@ -1674,8 +1676,9 @@
     for (let j = 0; j < n; j++) for (const k of KEYS) { v[k] += ((tp[k] - x[k]) * K - v[k] * D) * hh; x[k] += v[k] * hh; }
   }
   const cutEnv = u => u < 0.18 ? ease(u / 0.18) : u > 0.82 ? ease((1 - u) / 0.18) : 1;
-  function cutU(now) {
+  function cutU(now, dt) {
     if (!abCut) return -1;
+    if ((lobby && lobby.paused) || !pauseMenu.classList.contains('hidden')) abCut.t += dt;
     const u = (now - abCut.t) / abCut.dur;
     if (u >= 1) { abCut = null; return -1; }
     return Math.max(0, u);
@@ -1689,11 +1692,12 @@
     g.addColorStop(0, `rgba(${col},${0.55 * e})`); g.addColorStop(1, `rgba(${col},0)`);
     ctx.fillStyle = g; ctx.fillRect(cx - 240, cy - 240, 480, 480);
     ctx.lineCap = 'round';
-    for (let k = 0; k < 26; k++) {
-      const a = k / 26 * Math.PI * 2 + now / 900, r0 = 150 + ((k * 37 + now * 0.9) % 120), r1 = r0 + 260 + (k % 3) * 90;
-      ctx.strokeStyle = `rgba(${col},${0.32 * e})`; ctx.lineWidth = 2 + (k % 4);
-      ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); ctx.stroke();
+    ctx.strokeStyle = `rgba(${col},${0.32 * e})`; ctx.lineWidth = 4; ctx.beginPath();
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2 + now / 900, r0 = 150 + ((k * 37 + now * 0.9) % 120), r1 = r0 + 260 + (k % 3) * 90;
+      ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
     }
+    ctx.stroke();
     ctx.restore();
   }
   function drawCutOverlay(F, u, e, now) {
@@ -1716,8 +1720,9 @@
     ctx.textAlign = dir > 0 ? 'left' : 'right'; ctx.textBaseline = 'alphabetic';
     const tx = dir > 0 ? 70 : W - 70;
     ctx.font = 'bold 22px "Trebuchet MS",sans-serif'; ctx.fillStyle = 'rgba(255,255,255,.9)'; ctx.fillText(chd.name.toUpperCase() + ' · ' + chd.role, tx, y0 + 28);
-    ctx.font = 'italic bold 52px "Trebuchet MS",sans-serif'; ctx.shadowColor = `rgb(${col})`; ctx.shadowBlur = 18; ctx.fillStyle = '#fff';
-    ctx.fillText(abCut.n.toUpperCase() + '!', tx + dir * 12 * Math.sin(now / 60) * (u < 0.3 ? 1 : 0), y0 + 80);
+    ctx.font = 'italic bold 52px "Trebuchet MS",sans-serif'; ctx.lineWidth = 6; ctx.strokeStyle = `rgba(${col},0.9)`; ctx.fillStyle = '#fff';
+    const nx = tx + dir * 12 * Math.sin(now / 60) * (u < 0.3 ? 1 : 0), nt = abCut.n.toUpperCase() + '!';
+    ctx.strokeText(nt, nx, y0 + 80); ctx.fillText(nt, nx, y0 + 80);
     ctx.restore();
   }
   // ---------- main loop ----------
@@ -1730,7 +1735,7 @@
     let s = sample(now);
     if (!s) { S.step(preview); s = unpack(S.pack(preview), null, 0); }
     curS = s;
-    const cu = cutU(now), ce = cu >= 0 ? cutEnv(cu) : 0, cF = cu >= 0 && s.p === 'fight' ? s.f[abCut.i] : null;
+    const cu = cutU(now, dt), ce = cu >= 0 ? cutEnv(cu) : 0, cF = cu >= 0 && s.p === 'fight' && s.f[abCut.i] && s.f[abCut.i].s === 'attack' ? s.f[abCut.i] : null;
     curMap = cleanMap(s.m);
     if (!snaps.length && params.has('map')) curMap = cleanMap(Number(params.get('map')));
     bg = BGS[curMap];

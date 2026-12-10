@@ -91,3 +91,9 @@ for (const [bx, ax, slot] of [[1210, 1000, 0], [70, 300, 0], [1210, 1000, 1], [7
   ok(G.cs === 0 && a.x === ax && b.x === bx && G.timer === tm && a.st === st && b.buf.length === 0, `cutscene freezes fighters and timer: st=${a.st} timer=${G.timer}`);
   S.step(G); ok(a.st === st + 1, 'simulation resumes after cutscene'); }
 ok(S.CH.every(c => c.ab[0].cd >= 480 && c.ab[0].cost >= 35), 'abilities are rarer (cd >= 8 s, cost >= 35)');
+
+// Cutscene is cancelled when the caster is KO'd/interrupted in the same tick
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 500; b.x = 580; a.hp = 3; a.en = 100;
+  b.buf.push({ k: 'p', t: G.tick }); for (let i = 0; i < 4; i++) S.step(G);
+  a.buf.push({ k: '1', t: G.tick }); for (let i = 0; i < 6 && G.phase === 'fight'; i++) S.step(G);
+  ok(!(G.cs > 0 && (G.phase !== 'fight' || a.s !== 'attack')), `no freeze for interrupted ability: cs=${G.cs} phase=${G.phase} s=${a.s}`); }

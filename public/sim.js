@@ -135,7 +135,7 @@
       const ab = CH[F.ch].ab[ai];
       if (F.cd[ai] > 0 || F.en < ab.cost) return false;
       F.en -= ab.cost; F.cd[ai] = ab.cd;
-      G.cs = C.CS;
+      G.cs = C.CS; G.csi = F.i;
       return begin(G, F, ab.atk, { ab: ai });
     }
     return begin(G, F, normalFor(F, p, D));
@@ -420,6 +420,7 @@
       if (a.hp <= 0 || b.hp <= 0) endRound(G, a.hp <= 0 && b.hp <= 0 ? -1 : a.hp <= 0 ? 1 : 0, 'ko');
       else if (G.timer <= 0) endRound(G, a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1, 'time');
     }
+    if (G.cs > 0 && (G.phase !== 'fight' || !G.f[G.csi] || G.f[G.csi].s !== 'attack')) G.cs = 0;
   }
 
   const r1 = v => Math.round(v * 10) / 10;
