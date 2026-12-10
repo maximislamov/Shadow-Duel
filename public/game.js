@@ -1174,7 +1174,7 @@
       return F;
     });
     const js = d.j.map((p, k) => { const q = d2 && d2.j[k]; return { x: q && q[2] === p[2] ? p[0] + (q[0] - p[0]) * u : p[0], d: p[1], o: p[2], t: p[3] || 0 }; });
-    return { m: d.m || 0, p: d.p, pt: d.pt, r: d.r, tm: d.tm, rw: d.rw, mw: d.mw, f: fs, j: js };
+    return { m: d.m || 0, cs: d.cs || 0, p: d.p, pt: d.pt, r: d.r, tm: d.tm, rw: d.rw, mw: d.mw, f: fs, j: js };
   }
 
   const MAXP = 360;
@@ -1207,7 +1207,7 @@
         const F = curS && curS.f[e.i];
         if (F && e.ab !== undefined) {
           const ab = (CH[F.ch] || CH[0]).ab[e.ab];
-          if (ab) { sfx('ab'); abCut = { i: e.i, ch: F.ch || 0, n: ab.n, t: performance.now(), dur: C.CS * TICKMS }; shake = Math.max(shake, 8); }
+          if (ab && !abCut) { sfx('ab'); abCut = { i: e.i, ch: F.ch || 0, n: ab.n, t: performance.now(), dur: C.CS * TICKMS }; shake = Math.max(shake, 8); }
         }
         break;
       }
@@ -1675,6 +1675,15 @@
     const x = disp[i], v = dispV[i], h = Math.min(3, dt / 16.7), n = Math.max(1, Math.ceil(h)), hh = h / n;
     for (let j = 0; j < n; j++) for (const k of KEYS) { v[k] += ((tp[k] - x[k]) * K - v[k] * D) * hh; x[k] += v[k] * hh; }
   }
+  const glowCache = {};
+  function cutGlow(ch) {
+    if (glowCache[ch]) return glowCache[ch];
+    const c = document.createElement('canvas'); c.width = c.height = 480;
+    const x = c.getContext('2d'), col = CUT_COL[ch] || CUT_COL[0], g = x.createRadialGradient(240, 240, 10, 240, 240, 230);
+    g.addColorStop(0, `rgba(${col},0.55)`); g.addColorStop(1, `rgba(${col},0)`);
+    x.fillStyle = g; x.fillRect(0, 0, 480, 480);
+    return (glowCache[ch] = c);
+  }
   const cutEnv = u => u < 0.18 ? ease(u / 0.18) : u > 0.82 ? ease((1 - u) / 0.18) : 1;
   function cutU(now, dt) {
     if (!abCut) return -1;
@@ -1686,11 +1695,8 @@
   function drawCutBg(F, u, e, now) {
     const col = CUT_COL[abCut.ch] || CUT_COL[0], cx = F.x, cy = GY - F.y - 110;
     ctx.save();
-    ctx.fillStyle = `rgba(0,0,0,${0.6 * e})`; ctx.fillRect(-W, -H, W * 3, H * 3);
-    ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 230);
-    g.addColorStop(0, `rgba(${col},${0.55 * e})`); g.addColorStop(1, `rgba(${col},0)`);
-    ctx.fillStyle = g; ctx.fillRect(cx - 240, cy - 240, 480, 480);
+    ctx.fillStyle = `rgba(0,0,0,${0.6 * e})`; ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.globalAlpha = e; ctx.drawImage(cutGlow(abCut.ch), cx - 240, cy - 240); ctx.globalAlpha = 1;
     ctx.lineCap = 'round';
     ctx.strokeStyle = `rgba(${col},${0.32 * e})`; ctx.lineWidth = 4; ctx.beginPath();
     for (let k = 0; k < 16; k++) {
@@ -1710,7 +1716,7 @@
     const ex = 640 - dir * 330, rr = 120 + 30 * ease(Math.min(1, u / 0.3));
     ctx.strokeStyle = `rgba(${col},0.35)`; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(ex, 300, rr, 0, Math.PI * 2); ctx.stroke();
     ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(ex, 300, rr * 0.78, now / 300, now / 300 + Math.PI * 1.5); ctx.stroke();
-    const sl = 1 - ease(Math.min(1, u / 0.22)), ox = -dir * 760 * sl, y0 = 470;
+    const sl = 1 - ease(Math.min(1, u / 0.22)), ox = -dir * 760 * sl, y0 = isTouch ? 160 : 470;
     ctx.translate(ox, 0);
     const gr = ctx.createLinearGradient(dir > 0 ? 0 : W, 0, dir > 0 ? W : 0, 0);
     gr.addColorStop(0, `rgba(${col},0.95)`); gr.addColorStop(0.55, `rgba(${col},0.55)`); gr.addColorStop(1, `rgba(${col},0)`);
@@ -1735,6 +1741,10 @@
     let s = sample(now);
     if (!s) { S.step(preview); s = unpack(S.pack(preview), null, 0); }
     curS = s;
+    if (!abCut && s.cs > 0 && s.p === 'fight') {
+      const ci = s.f.findIndex(F => F.s === 'attack' && (CH[F.ch] || CH[0]).ab[0].atk === F.atk);
+      if (ci >= 0) abCut = { i: ci, ch: s.f[ci].ch || 0, n: (CH[s.f[ci].ch] || CH[0]).ab[0].n, t: now - (C.CS - s.cs) * TICKMS, dur: C.CS * TICKMS };
+    }
     const cu = cutU(now, dt), ce = cu >= 0 ? cutEnv(cu) : 0, cF = cu >= 0 && s.p === 'fight' && s.f[abCut.i] && s.f[abCut.i].s === 'attack' ? s.f[abCut.i] : null;
     curMap = cleanMap(s.m);
     if (!snaps.length && params.has('map')) curMap = cleanMap(Number(params.get('map')));
@@ -1779,6 +1789,7 @@
     ctx.restore();
 
     if (cF && !finOn) drawCutOverlay(cF, cu, ce, now);
+    if (document.body.classList.contains('cutscene') !== !!(cF && !finOn)) document.body.classList.toggle('cutscene', !!(cF && !finOn));
     if (document.body.classList.contains('finishing') !== !!finOn) document.body.classList.toggle('finishing', !!finOn);
     if (finOn) { finOverlay(now); ctx.lineJoin = 'miter'; }
     else if (you >= 0 && lobby && lobby.phase !== 'lobby') hud(s, now);

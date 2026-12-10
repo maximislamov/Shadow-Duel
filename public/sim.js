@@ -382,7 +382,7 @@
   }
 
   function endRound(G, w, why) {
-    G.phase = 'roundEnd'; G.pt = C.RE; G.rw = w;
+    G.phase = 'roundEnd'; G.pt = C.RE; G.rw = w; G.cs = 0;
     if (w >= 0) G.f[w].wins++;
     for (const F of G.f) if (F.hp <= 0) { F.s = 'ko'; F.st = 0; F.vy = Math.max(F.vy, 7); F.vx = -F.f * 6; F.atk = ''; }
     const [a, b] = G.f.map(f => f.wins), over = a >= C.WINS || b >= C.WINS || G.round >= C.MAX_ROUNDS;

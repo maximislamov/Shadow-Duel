@@ -123,3 +123,5 @@ button.armory-btn{display:block;width:100%;margin-top:8px;background:#2c1f3a;bor
 @media (max-height:500px){.arm-panel{padding:8px 10px}.arm-tabs{margin:6px 0 2px}.arm-tabs button{min-height:44px;padding:6px}.arm-hint{display:none}.arm-grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr))}.card{padding:7px;gap:4px}.card ul{font-size:11px}#home .loadbar{margin-top:5px}#home button.armory-btn{margin-top:5px;padding:8px 12px}#home .sub{display:none}}
 
 body.finishing #touch,body.finishing #net{display:none!important}
+
+body.cutscene #touch { opacity: .3; transition: opacity .12s; }
