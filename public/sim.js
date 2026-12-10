@@ -360,7 +360,7 @@
   }
 
   const airborne = F => F.y > 20 && (F.s === 'jump' || (F.s === 'attack' && ATK[F.atk] && ATK[F.atk].air));
-  const passing = F => (F.s === 'attack' && ATK[F.atk] && ATK[F.atk].pass) || airborne(F);
+  const passing = F => (F.s === 'attack' && ATK[F.atk] && ATK[F.atk].pass) || airborne(F) || (F.s === 'walk' && F.dir > 0 && F.y <= 0);
   function separate(G) {
     const a = G.f[0], b = G.f[1];
     if (a.s === 'ko' || b.s === 'ko' || Math.abs(a.y - b.y) >= 120 || passing(a) || passing(b)) return;

@@ -136,9 +136,7 @@
   function pauseBot(on) {
     if (!botMode || livePhase !== 'fight') return;
     if (on) {
-      held = 0; padPid = null; padSet(0); knob.style.transform = '';
-      sendHeld();
-      document.querySelectorAll('#touch .tb.on').forEach(b => b.classList.remove('on'));
+      resetTouchUI();
       send({ t: 'pause', on: true });
       pauseMenu.classList.remove('hidden');
       $('btnPause').classList.add('paused-hide');
@@ -250,6 +248,7 @@
     if (id === 'result') { announce = null; const r = $('result'); r.style.pointerEvents = 'none'; setTimeout(() => { r.style.pointerEvents = ''; }, 450); }
     if (id !== null) document.body.classList.remove('finishing');
     const inGame = id === null;
+    if (resetTouchUI) resetTouchUI();
     document.body.classList.toggle('ingame', inGame);
     $('touch').classList.toggle('hidden', !(inGame && isTouch));
     $('rotate').classList.toggle('game', inGame);
@@ -476,7 +475,7 @@
     else if (PRESS[e.code]) { if (!e.repeat) send({ t: 'pr', k: PRESS[e.code] }); e.preventDefault(); }
   });
   addEventListener('keyup', e => { if (HOLD[e.code]) { held &= ~HOLD[e.code]; sendHeld(); } });
-  addEventListener('blur', () => { held = 0; sendHeld(); });
+  addEventListener('blur', () => { if (resetTouchUI) resetTouchUI(); else { held = 0; sendHeld(); } });
   const zoomed = () => !!(window.visualViewport && window.visualViewport.scale > 1.05);
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => { if (inGame() && !zoomed()) e.preventDefault(); }, { passive: false }));
   $('touch').addEventListener('touchstart', e => { if (inGame() && !pauseUiTarget(e) && !touchInputPaused()) e.preventDefault(); }, { passive: false });
@@ -508,7 +507,11 @@
     knob.style.transform = `translate(${dx * k}px,${dy * k}px)`;
     padSet(m < dz ? 0 : (dx < -dz * 0.8 ? 1 : 0) | (dx > dz * 0.8 ? 2 : 0) | (dy > R * 0.42 && Math.abs(dx) < dy * 1.6 ? 8 : 0));
   }
-  pad.addEventListener('pointerdown', e => { if (touchInputPaused()) return; e.preventDefault(); unlockAudio(); padPid = e.pointerId; padFresh = true; try { pad.setPointerCapture(e.pointerId); } catch { } padPos(e); });
+  var resetTouchUI = () => {
+    held = 0; padPid = null; padSet(0); knob.style.transform = ''; sendHeld();
+    document.querySelectorAll('#touch .tb.on').forEach(b => b.classList.remove('on'));
+  };
+  pad.addEventListener('pointerdown', e => { if (touchInputPaused() || padPid !== null) return; e.preventDefault(); unlockAudio(); padPid = e.pointerId; padFresh = true; try { pad.setPointerCapture(e.pointerId); } catch { } padPos(e); });
   pad.addEventListener('pointermove', e => { if (!touchInputPaused() && e.pointerId === padPid) padPos(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => pad.addEventListener(ev, e => { if (e.pointerId === padPid) { padPid = null; padSet(0); knob.style.transform = ''; } }));
   pad.addEventListener('contextmenu', e => e.preventDefault());
@@ -899,7 +902,7 @@
       case 'attack': return atkPose(F.atk, F.st);
       case 'crouch': p = F.back && O && O.s === 'attack' ? lerpP(PO.crouch, PO.block, 0.5) : PO.crouch; p = Object.assign({}, p, { fL: 85, fK: -120, bL: 15, bK: -125 }); break;
       case 'walk': {
-        const blocking = F.dir < 0 && O && (O.s === 'attack') && Math.abs(O.x - F.x) < 260;
+        const blocking = F.back && O && (O.s === 'attack') && Math.abs(O.x - F.x) < 260;
         p = Object.assign({}, blocking ? PO.block : PO.idle);
         const ph2 = F.st * 0.2 * (F.dir || 1), s = Math.sin(ph2);
         p.fL = 22 + 22 * s; p.bL = -20 - 22 * s;

@@ -57,6 +57,13 @@ for (const [bx, ax, slot] of [[1210, 1000, 0], [70, 300, 0], [1210, 1000, 1], [7
   const G = fight(), a = G.f[slot], b = G.f[1 - slot]; a.x = ax; b.x = bx; a.ch = 0; a.en = 100;
   a.buf.push({ k: '1', t: G.tick }); run(G, 12);
   ok(a.x !== b.x && a.f === (b.x > a.x ? 1 : -1), `corner shadow step faces opponent (slot ${slot}, O=${bx})`); }
+// walking forward passes through the opponent (also out of a corner), walking back does not
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 660; run(G, 50, () => { a.hold = 2; });
+  ok(a.x > b.x && a.f === -1, `walk forward passes through: a=${a.x | 0} b=${b.x | 0}`); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 70; b.x = 118; run(G, 40, () => { a.hold = 2; b.hold = 1; });
+  ok(a.x > b.x, `cornered fighter walks out through pressing opponent: a=${a.x | 0} b=${b.x | 0}`); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 660; run(G, 30, () => { b.hold = 1; a.hold = 1; });
+  ok(a.x < b.x, `walking back keeps sides: a=${a.x | 0} b=${b.x | 0}`); }
 // Auto-block: standing/walking blocks, attacking/jumping does not, crouch needed for lows, throw ignores block
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); const ev = run(G, 30);
   ok(ev.blk && b.hp >= 98, `idle defender auto-blocks kick: hp=${b.hp}`); }

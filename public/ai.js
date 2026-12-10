@@ -5,9 +5,9 @@
   const LEVELS = ['weak', 'medium', 'strong', 'expert'];
   const LABELS = { weak: 'Schwach', medium: 'Mittel', strong: 'Stark', expert: 'Sehr stark' };
   const PARAMS = {
-    weak: { react: 16, blockChance: 0.2, correctBlock: 0.35, aggression: 0.24, spacing: 60, mistake: 0.35, interval: 18, comboChance: 0, punishChance: 0.05, guard: 0, sweepChance: 0.04, antiAir: 0, jumpProj: 0, useSpecial: false, abilityChance: 0.12, counterChance: 0, smart: 0, evade: 0, throwChance: 0.05, read: 0.1, panic: 0.55, fidget: 0.45, safe: 0 },
-    medium: { react: 13, blockChance: 0.45, correctBlock: 0.65, aggression: 0.45, spacing: 35, mistake: 0.15, interval: 8, comboChance: 0.3, punishChance: 0.35, guard: 0.1, sweepChance: 0.15, antiAir: 0.65, jumpProj: 0.2, useSpecial: true, abilityChance: 0.25, counterChance: 0.1, smart: 0, evade: 0.05, throwChance: 0.2, read: 0.35, panic: 0.4, fidget: 0.12, safe: 0.2 },
-    strong: { react: 9, blockChance: 0.7, correctBlock: 0.85, aggression: 0.35, spacing: 15, mistake: 0.05, interval: 7, comboChance: 0.65, punishChance: 0.7, guard: 0.2, sweepChance: 0.25, antiAir: 0.85, jumpProj: 0.4, useSpecial: true, abilityChance: 0.45, counterChance: 0.3, smart: 0.3, evade: 0.05, throwChance: 0.35, read: 0.4, panic: 0.08, fidget: 0.03, safe: 0.5 },
+    weak: { react: 16, blockChance: 0.2, correctBlock: 0.35, aggression: 0.24, spacing: 60, mistake: 0.35, interval: 18, comboChance: 0, punishChance: 0.05, guard: 0, sweepChance: 0.04, antiAir: 0, jumpProj: 0, useSpecial: false, abilityChance: 0.12, counterChance: 0, smart: 0, evade: 0, throwChance: 0, read: 0, panic: 0.7, fidget: 0.65, safe: 0 },
+    medium: { react: 13, blockChance: 0.45, correctBlock: 0.65, aggression: 0.45, spacing: 35, mistake: 0.15, interval: 8, comboChance: 0.3, punishChance: 0.35, guard: 0.1, sweepChance: 0.15, antiAir: 0.65, jumpProj: 0.2, useSpecial: true, abilityChance: 0.25, counterChance: 0.1, smart: 0, evade: 0.05, throwChance: 0.28, read: 0.45, panic: 0.3, fidget: 0.12, safe: 0.1 },
+    strong: { react: 9, blockChance: 0.7, correctBlock: 0.85, aggression: 0.3, spacing: 15, mistake: 0.05, interval: 6, comboChance: 0.65, punishChance: 0.7, guard: 0.2, sweepChance: 0.25, antiAir: 0.85, jumpProj: 0.4, useSpecial: true, abilityChance: 0.45, counterChance: 0.3, smart: 0.3, evade: 0.05, throwChance: 0.42, read: 0.55, panic: 0.05, fidget: 0.03, safe: 0.75 },
     expert: { react: 6, blockChance: 0.9, correctBlock: 0.95, aggression: 0.3, spacing: 0, mistake: 0.02, interval: 5, comboChance: 0.95, punishChance: 1, guard: 0.1, sweepChance: 0.3, antiAir: 0.95, jumpProj: 0.5, useSpecial: true, abilityChance: 0.8, counterChance: 0.6, smart: 0.5, evade: 0.1, throwChance: 0.5, read: 0.6, panic: 0, fidget: 0, safe: 0.85 }
   };
 
@@ -71,7 +71,7 @@
       if (F.y <= 0 && O.y <= 0 && O.back && O.s !== 'bstun' && random() < p.read) {
         if (distance < 86 && random() < p.throwChance * 2) return { press: 'p', hold: toward };
         if (!O.cr && distance <= 125) return { press: 'k', hold: 8 };
-        if (O.cr && distance <= 102) return { press: 'p', hold: 0 };
+        if (O.cr) return distance > 150 && distance < 260 && random() < 0.5 ? { press: null, hold: 4 | toward } : { press: null, hold: toward };
         if (distance < 220) return { press: null, hold: toward };
       }
       if (F.y <= 0 && O.y <= 0 && distance < 86 && O.back && O.s !== 'attack' && random() < p.throwChance) return { press: 'p', hold: toward };
@@ -159,6 +159,14 @@
       return null;
     }
 
+    function noWalkThrough(G, F, O, r) {
+      if (!r || F.y > 0 || (r.hold & 4) || Math.abs(O.x - F.x) >= 64) return r;
+      const toward = directionToward(F, O), wallBehind = toward === 2 ? F.x < C.L + 75 : F.x > C.R - 75;
+      if (wallBehind || !(r.hold & toward)) return r;
+      hold = r.hold & ~toward;
+      return { hold, press: r.press };
+    }
+
     const bot = {
       reset() {
         random = mulberry32(initialSeed);
@@ -167,6 +175,10 @@
         antiAirTarget = null; antiAirBlock = true; antiAirPressSent = false;
       },
       think(G, idx) {
+        const F0 = G.f[idx], O0 = G.f[1 - idx];
+        return F0 && O0 ? noWalkThrough(G, F0, O0, bot.decide(G, idx)) : bot.decide(G, idx);
+      },
+      decide(G, idx) {
         const F = G.f[idx], O = G.f[1 - idx];
         if (G.phase !== 'fight' || !F || !O) return { hold, press: null };
         if (O.y <= 0 && antiAirTarget === O) {
@@ -178,7 +190,8 @@
         const projectile = reactToProjectile(G, F, idx);
         if (projectile) return projectile;
         const OA = O.s === 'attack' && ATK[O.atk];
-        if (OA && OA.rng && !OA.air && O.st < OA.su && F.s !== 'attack' && F.y <= 0 && distance < 230 && random() < p.safe) {
+        if (O.s === 'walk' && O.dir > 0 && O.y <= 0 && F.y <= 0 && distance < 100 && (F.s === 'idle' || F.s === 'walk') && random() < p.safe * 0.15) { hold = 0; return { hold, press: 'p' }; }
+        if (OA && OA.rng && !OA.air && !OA.ub && O.st >= Math.ceil(p.react / 2) && O.st < OA.su && F.s !== 'attack' && F.y <= 0 && distance < 230 && random() < p.safe) {
           hold = OA.lvl === 'low' && random() < p.correctBlock ? 8 : 0;
           return { hold, press: null };
         }
