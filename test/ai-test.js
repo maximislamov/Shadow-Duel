@@ -19,7 +19,7 @@ function apply(G, idx, result, valid) {
   if (result.press && F.buf.length < 6) F.buf.push({ k: result.press, t: G.tick });
 }
 function validOutput(result) {
-  return !!result && Number.isInteger(result.hold) && result.hold >= 0 && result.hold <= 15 && [null, 'p', 'k', 'w', 's'].includes(result.press);
+  return !!result && Number.isInteger(result.hold) && result.hold >= 0 && result.hold <= 15 && [null, 'p', 'k', 'w', 's', '1', '2', '3', '4', 'l', 'r'].includes(result.press);
 }
 
 function botDriver(level, seed, valid) {

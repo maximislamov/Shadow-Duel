@@ -27,7 +27,7 @@ function run(G, n, fn) { const ev = {}; for (let i = 0; i < n; i++) { fn && fn(i
 // 7) crouch toggle in blockstun
 { const G = fight(), a = G.f[0], b = G.f[1]; b.s = 'bstun'; b.stun = 20; b.st = 0; b.hold = 2 | 8; run(G, 1); ok(b.cr, 'can crouch during blockstun'); }
 // 8) energy carry-over
-{ const G = fight(), a = G.f[0], b = G.f[1]; a.en = 80; b.hp = 0; run(G, 400); ok(G.f[0].en === 40, `energy carries 50%: ${G.f[0].en}`); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.en = 80; b.hp = 0; run(G, 400); ok(G.f[0].en >= 40 && G.f[0].en < 46, `energy carries 50% (+regen): ${G.f[0].en}`); }
 // 9) soak: random inputs, no NaN, phases progress
 { let bad = 0, matches = 0; for (let m = 0; m < 30; m++) { const G = S.newGame(); S.startMatch(G);
   for (let t = 0; t < 60 * 400 && G.phase !== 'matchEnd'; t++) { for (const F of G.f) { if (t % 7 === 0) F.hold = Math.random() * 16 | 0; if (Math.random() < 0.08) F.buf.push({ k: 'pkws'[Math.random() * 4 | 0], t: G.tick }); }

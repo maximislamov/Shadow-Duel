@@ -1,5 +1,10 @@
 (() => {
   'use strict';
+  const store = n => { let s = null; try { s = window[n]; } catch { } return {
+    getItem: k => { try { return s ? s.getItem(k) : null; } catch { return null; } },
+    setItem: (k, v) => { try { if (s) s.setItem(k, v); } catch { } },
+    removeItem: k => { try { if (s) s.removeItem(k); } catch { } } }; };
+  const LS = store('localStorage'), SS = store('sessionStorage');
   const SIM = window.SIM;
   const AI = window.AI;
   const TICK = 1000 / 60, GRACE = 20000, PAUSE_BUDGET = 30000;
@@ -59,7 +64,7 @@
           let r;
           try { r = activeBot.think(room.G, 1); } catch {}
           const hold = r && Number.isInteger(r.hold) && r.hold >= 0 && r.hold <= 15 ? r.hold : 0;
-          const press = r && (r.press === null || (typeof r.press === 'string' && r.press.length === 1 && 'pkws'.includes(r.press))) ? r.press : null;
+          const press = r && (r.press === null || (typeof r.press === 'string' && r.press.length === 1 && SIM.KEYS.includes(r.press))) ? r.press : null;
           F.hold = hold;
           if (press && F.buf.length < 6) F.buf.push({ k: press, t: room.G.tick });
         }
@@ -121,8 +126,8 @@
         let m;
         try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return; }
         if (!mode) {
-          if (m.t === 'create') startHost(m.name);
-          else if (m.t === 'join') startGuest(String(m.room || '').toUpperCase().slice(0, 8), m.name, m.token);
+          if (m.t === 'create') startHost(m.name, null, m.lo);
+          else if (m.t === 'join') startGuest(String(m.room || '').toUpperCase().slice(0, 8), m.name, m.token, m.lo);
           else if (m.t === 'rehost') startRehost(m);
           return;
         }
@@ -143,7 +148,7 @@
         if (guestConn) { try { guestConn.close(); } catch {} guestConn = null; }
         if (hostConn) { try { hostConn.close(); } catch {} hostConn = null; }
         if (peer) { try { peer.destroy(); } catch {} peer = null; }
-        if (mode === 'host' && room && hostLeave) sessionStorage.removeItem(HOST_KEY(room.id));
+        if (mode === 'host' && room && hostLeave) SS.removeItem(HOST_KEY(room.id));
         if (sock.onclose) sock.onclose({ code, reason });
       }
     };
@@ -166,7 +171,7 @@
       return {
         t: 'lobby', room: room.id, phase: room.G.phase, mw: room.G.mw,
         wins: room.G.f.map(f => f.wins), paused: room.paused,
-        players: room.players.map(p => p ? { name: p.name, ready: p.ready, dc: !!p.dc } : null)
+        players: room.players.map((p, i) => p ? { name: p.name, ready: p.ready, dc: !!p.dc, lo: room.G.lo[i] } : null)
       };
     }
     function sendLobby() { broadcast(lobbyMsg()); }
@@ -202,9 +207,22 @@
           p.ready = !p.ready;
           if (room.players[0] && room.players[1] && room.players[0].ready && room.players[1].ready) {
             SIM.startMatch(room.G);
-            room.players.forEach(o => { o.pauseUsed = 0; });
+            room.players.forEach(o => { if (o) { o.pauseUsed = 0; o.ready = false; } });
             room.lastPhase = room.G.phase;
           }
+          sendLobby();
+          break;
+        }
+        case 'load': {
+          const ph = room.G.phase;
+          if (!Array.isArray(m.lo) || (ph !== 'lobby' && ph !== 'matchEnd')) return;
+          const now = Date.now();
+          if (now - (p.lastLoad || 0) < 150) return;
+          p.lastLoad = now;
+          const prev = room.G.lo[idx], next = SIM.cleanLoad(m.lo[0], m.lo[1]);
+          if (prev[0] === next[0] && prev[1] === next[1]) return;
+          SIM.setLoadout(room.G, idx, next[0], next[1]);
+          p.ready = false;
           sendLobby();
           break;
         }
@@ -214,7 +232,7 @@
           room.G.f[idx].hold = (m.h | 0) & 15;
           break;
         case 'pr': {
-          if (room.paused || typeof m.k !== 'string' || 'pkws'.indexOf(m.k) < 0 || m.k.length !== 1) return;
+          if (room.paused || typeof m.k !== 'string' || SIM.KEYS.indexOf(m.k) < 0 || m.k.length !== 1) return;
           const F = room.G.f[idx];
           if (F.buf.length < 6) F.buf.push({ k: m.k, t: room.G.tick });
           break;
@@ -229,7 +247,7 @@
       }
     }
 
-    function startHost(name, restored) {
+    function startHost(name, restored, lo) {
       mode = 'host';
       if (typeof window.Peer !== 'function') {
         emitLocal({ t: 'error', code: 'nop2p', msg: 'Peer-to-Peer-Bibliothek konnte nicht geladen werden.' });
@@ -245,6 +263,7 @@
         id: code, G: SIM.newGame(), fr: 0, ev: [], lastPhase: 'lobby', paused: false,
         players: [{ name: cleanName(name), ready: false, token: hostTok, dc: false, dcAt: 0, pauseUsed: 0, lastIn: Date.now() }, null]
       };
+      if (Array.isArray(lo)) SIM.setLoadout(room.G, 0, lo[0], lo[1]);
       const retryStarted = Date.now();
       function openPeer() {
         if (closed) return;
@@ -258,7 +277,7 @@
           if (closed || peer !== candidate) return;
           if (stopTicks) stopTicks();
           clearInterval(graceId);
-          sessionStorage.setItem(HOST_KEY(code), JSON.stringify({ code, hostTok, name: cleanName(name) }));
+          SS.setItem(HOST_KEY(code), JSON.stringify({ code, hostTok, name: cleanName(name) }));
           emitLocal({ t: 'joined', room: code, you: 0, token: hostTok });
           sendLobby();
           stopTicks = startLocalRoomLoop(room, broadcast, () => {
@@ -284,7 +303,8 @@
               const g = room.players[1];
               if (g && typeof m.token === 'string' && g.token === m.token) {
                 if (guestConn && guestConn !== conn) {
-                  try { guestConn.send(JSON.stringify({ t: 'kicked' })); guestConn.close(); } catch {}
+                  const old = guestConn; guestConn = conn;
+                  try { old.send(JSON.stringify({ t: 'kicked' })); old.close(); } catch {}
                 }
                 if (g.dcAt) g.pauseUsed += Math.max(3000, Date.now() - g.dcAt);
                 g.dc = false; g.dcAt = 0; g.lastIn = Date.now();
@@ -303,6 +323,7 @@
               }
               const tok = mkToken();
               room.players[1] = { name: cleanName(m.name), ready: false, token: tok, dc: false, dcAt: 0, pauseUsed: 0, lastIn: Date.now() };
+              SIM.setLoadout(room.G, 1, Array.isArray(m.lo) ? m.lo[0] : 0, Array.isArray(m.lo) ? m.lo[1] : 0);
               guestConn = conn; accepted = true;
               sendTo(1, { t: 'joined', room: room.id, you: 1, token: tok });
               sendLobby();
@@ -335,7 +356,7 @@
             if (restored) {
               if (Date.now() - retryStarted < 20000) setTimeout(openPeer, 2000);
               else emitLocal({ t: 'error', code: 'rehost', msg: 'Lobby konnte nicht wiederhergestellt werden' });
-            } else startHost(name);
+            } else startHost(name, null, lo);
             return;
           }
           emitLocal({ t: 'error', code: 'p2p', msg: 'Verbindung zum Vermittlungs-Server fehlgeschlagen. Bitte nochmal versuchen.' });
@@ -345,10 +366,10 @@
     }
 
     function startRehost(m) {
-      startHost(m.name, { code: m.room, hostTok: m.token });
+      startHost(m.name, { code: m.room, hostTok: m.token }, m.lo);
     }
 
-    function startGuest(roomCode, name, token) {
+    function startGuest(roomCode, name, token, lo) {
       mode = 'guest';
       if (typeof window.Peer !== 'function') {
         emitLocal({ t: 'error', code: 'nop2p', msg: 'Peer-to-Peer-Bibliothek konnte nicht geladen werden.' });
@@ -370,7 +391,7 @@
         hostConn.on('open', () => {
           clearTimeout(connectTimer);
           if (closed) return;
-          hostConn.send(JSON.stringify({ t: 'join', room: roomCode, name, token }));
+          hostConn.send(JSON.stringify({ t: 'join', room: roomCode, name, token, lo }));
         });
         hostConn.on('data', raw => {
           if (closed) return;
@@ -412,7 +433,7 @@
         let m;
         try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { return; }
         if (!room) {
-          if (m.t === 'create') startBot(m.name);
+          if (m.t === 'create') startBot(m.name, m.lo);
         } else handleBotMsg(m);
       },
       close(code = 1000, reason = '') {
@@ -434,10 +455,10 @@
       broadcast({
         t: 'lobby', room: room.id, phase: room.G.phase, mw: room.G.mw,
         wins: room.G.f.map(f => f.wins), paused: room.paused,
-        players: room.players.map(p => p ? { name: p.name, ready: p.ready, dc: !!p.dc } : null)
+        players: room.players.map((p, i) => p ? { name: p.name, ready: p.ready, dc: !!p.dc, lo: room.G.lo[i] } : null)
       });
     }
-    function startBot(name) {
+    function startBot(name, lo) {
       if (typeof AI !== 'object' || typeof AI.create !== 'function') {
         emitLocal({ t: 'error', code: 'noai', msg: 'Bot konnte nicht geladen werden.' });
         return;
@@ -448,6 +469,8 @@
         id: 'BOT', G: SIM.newGame(), fr: 0, ev: [], lastPhase: 'lobby', paused: false, manualPaused: false, closed: false,
         players: [{ name: cleanName(name), ready: false }, { name: `Bot (${AI.LABELS[selected]})`, ready: true }]
       };
+      if (Array.isArray(lo)) SIM.setLoadout(room.G, 0, lo[0], lo[1]);
+      pickBotLoadout();
       emitLocal({ t: 'joined', room: room.id, you: 0, bot: true, level: selected });
       sendLobby();
       SIM.startMatch(room.G);
@@ -459,11 +482,15 @@
         sendLobby();
       }, true, () => bot);
     }
+    function pickBotLoadout() {
+      SIM.setLoadout(room.G, 1, Math.floor(Math.random() * SIM.CH.length), Math.floor(Math.random() * SIM.WP.length));
+    }
     function handleBotMsg(m) {
       if (!room || !m || typeof m !== 'object') return;
       switch (m.t) {
         case 'ready':
           if (room.G.phase === 'lobby' || room.G.phase === 'matchEnd') {
+            pickBotLoadout();
             SIM.startMatch(room.G);
             room.manualPaused = false;
             bot = AI.create(botLevel, (Math.random() * 4294967296) >>> 0);
@@ -476,6 +503,9 @@
         case 'in':
           if (!room.manualPaused && typeof m.h === 'number' && Number.isFinite(m.h)) room.G.f[0].hold = (m.h | 0) & 15;
           break;
+        case 'load':
+          if (Array.isArray(m.lo) && (room.G.phase === 'lobby' || room.G.phase === 'matchEnd')) { SIM.setLoadout(room.G, 0, m.lo[0], m.lo[1]); sendLobby(); }
+          break;
         case 'pause':
           if (typeof m.on === 'boolean') {
             room.manualPaused = m.on;
@@ -484,7 +514,7 @@
           break;
         case 'pr': {
           if (room.manualPaused) return;
-          if (typeof m.k !== 'string' || 'pkws'.indexOf(m.k) < 0 || m.k.length !== 1) return;
+          if (typeof m.k !== 'string' || SIM.KEYS.indexOf(m.k) < 0 || m.k.length !== 1) return;
           const F = room.G.f[0];
           if (F.buf.length < 6) F.buf.push({ k: m.k, t: room.G.tick });
           break;

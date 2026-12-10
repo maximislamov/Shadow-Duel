@@ -17,6 +17,8 @@
     <p class="sub">1 gegen 1 Online-Kampf im Schatten-Stil</p>
     <label for="name">Dein Kämpfername</label>
     <input id="name" maxlength="16" placeholder="z.B. Shadow" autocomplete="off">
+    <div class="loadbar"><span class="loadout" data-loadout></span><span class="tokens" data-tokens></span></div>
+    <button class="armory-btn" data-armory>Kämpfer &amp; Waffen</button>
     <button id="btnJoin" class="primary hidden">Lobby beitreten</button>
     <button id="btnCreate" class="primary">Neue Lobby erstellen</button>
     <button id="btnBot" class="secondary">Gegen Bot spielen</button>
@@ -42,10 +44,11 @@
       <div class="vs">VS</div>
       <div class="slot p1" id="slot1"></div>
     </div>
+    <button class="armory-btn" data-armory>Kämpfer &amp; Waffen ändern</button>
     <button id="btnReady" class="primary">Bereit!</button>
     <div id="lobbyInfo" class="sub"></div>
     <button id="btnLeave" class="secondary">Lobby verlassen</button>
-    <div class="controls touchHelp"><b>Touch:</b> ◀ ▶ laufen (rückwärts = Blocken), ▲ springen, ▼ ducken – Daumen über das Steuerkreuz gleiten lassen für Diagonalen (z.B. ▼+rückwärts = tiefer Block). Rechts: Faust, Tritt, Schwert, Schatten.</div>
+    <div class="controls touchHelp"><b>Touch:</b> ◀ ▶ laufen (rückwärts = Blocken), ▲ springen, ▼ ducken – Daumen über das Steuerkreuz gleiten lassen für Diagonalen (z.B. ▼+rückwärts = tiefer Block). Rechts: Faust, Tritt, Waffe und darüber deine 4 Fähigkeiten. Zweimal schnell ◀ oder ▶ tippen = Ausweichsprung.</div>
     <details class="controls keysHelp" open>
       <summary>Steuerung</summary>
       <table>
@@ -54,8 +57,9 @@
         <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Ducken (+ rückwärts = tiefer Block)</td></tr>
         <tr><td><kbd>J</kbd></td><td>Faustschlag (hoch, kombinierbar)</td></tr>
         <tr><td><kbd>K</kbd></td><td>Tritt (geduckt: Feger, im Sprung: Sprungtritt)</td></tr>
-        <tr><td><kbd>L</kbd></td><td>Schwerthieb (langsam, stark)</td></tr>
-        <tr><td><kbd>I</kbd></td><td>Schattenkugel (bei voller Schattenleiste)</td></tr>
+        <tr><td><kbd>L</kbd></td><td>Waffenhieb (hängt von deiner Waffe ab)</td></tr>
+        <tr><td><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd> / <kbd>1</kbd>–<kbd>4</kbd></td><td>Die 4 Fähigkeiten deines Kämpfers (kosten Energie, haben Abklingzeit)</td></tr>
+        <tr><td>2× <kbd>A</kbd> / 2× <kbd>D</kbd></td><td>Ausweichsprung zurück / nach vorne</td></tr>
       </table>
     </details>
   </div>
@@ -63,6 +67,8 @@
   <div id="result" class="panel hidden">
     <h2 id="resTitle"></h2>
     <p id="resSub" class="sub"></p>
+    <div id="resReward" class="reward hidden"></div>
+    <button class="armory-btn" data-armory>Kämpfer &amp; Waffen</button>
     <button id="btnRematch" class="primary">Revanche</button>
     <div id="rematchInfo" class="sub"></div>
     <button id="btnLeave2" class="secondary">Lobby verlassen</button>
@@ -76,6 +82,21 @@
   </div>
 </div>
 
+<div id="armory" class="hidden" role="dialog" aria-modal="true" aria-label="Kämpfer und Waffen">
+  <div class="arm-panel">
+    <div class="arm-head">
+      <h2>Ausrüstung</h2>
+      <span class="tokens" data-tokens></span>
+      <button id="armClose" class="arm-close" aria-label="Schließen">✕</button>
+    </div>
+    <div class="arm-tabs">
+      <button data-tab="ch" class="on">Kämpfer</button>
+      <button data-tab="wp">Waffen</button>
+    </div>
+    <p class="arm-hint">Für jeden Kampf bekommst du Tokens. Siege und stärkere Bots geben mehr.</p>
+    <div id="armGrid" class="arm-grid"></div>
+  </div>
+</div>
 <button id="btnPause" class="hidden" aria-label="Pause">❚❚</button>
 <div id="touch" class="hidden">
   <div class="pad">
@@ -87,8 +108,11 @@
   <div class="acts">
     <button data-k="p" class="tb a1">Faust</button>
     <button data-k="k" class="tb a2">Tritt</button>
-    <button data-k="w" class="tb a3">Schwert</button>
-    <button data-k="s" class="tb a4">Schatten</button>
+    <button data-k="w" class="tb a3">Waffe</button>
+    <button data-k="1" class="tb ab ab1"><i></i><span></span></button>
+    <button data-k="2" class="tb ab ab2"><i></i><span></span></button>
+    <button data-k="3" class="tb ab ab3"><i></i><span></span></button>
+    <button data-k="4" class="tb ab ab4"><i></i><span></span></button>
   </div>
 </div>
 <div id="toast"></div>
@@ -97,6 +121,7 @@
 <script src="sim.js"></script>
 <script src="peerjs.min.js"></script>
 <script src="ai.js"></script>
+<script src="progress.js"></script>
 <script src="p2p.js"></script>
 <script src="game.js"></script>
 </body>

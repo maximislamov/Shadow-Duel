@@ -57,12 +57,13 @@ function mkRoom() {
 function broadcast(r, m) { const s = JSON.stringify(m); r.players.forEach(p => p && send(p.ws, s)); }
 function lobbyMsg(r) {
   return { t: 'lobby', room: r.id, phase: r.G.phase, mw: r.G.mw, wins: r.G.f.map(f => f.wins), paused: r.paused,
-    players: r.players.map(p => p ? { name: p.name, ready: p.ready, dc: !p.ws } : null) };
+    players: r.players.map((p, i) => p ? { name: p.name, ready: p.ready, dc: !p.ws, lo: r.G.lo[i] } : null) };
 }
 function sendLobby(r) { broadcast(r, lobbyMsg(r)); }
 
-function join(ws, r, name) {
+function join(ws, r, name, lo) {
   const idx = r.players[0] ? 1 : 0;
+  SIM.setLoadout(r.G, idx, Array.isArray(lo) ? lo[0] : 0, Array.isArray(lo) ? lo[1] : 0);
   const token = crypto.randomBytes(12).toString('hex');
   r.players[idx] = { ws, name: cleanName(name), ready: false, token, dcAt: 0, pauseUsed: 0 };
   r.emptySince = 0;
@@ -128,7 +129,7 @@ function handle(ws, m) {
         if (!oldest) return send(ws, { t: 'error', code: 'busy', msg: 'Server ist gerade voll. Bitte gleich nochmal versuchen.' });
         rooms.delete(oldest.id);
       }
-      join(ws, mkRoom(), m.name);
+      join(ws, mkRoom(), m.name, m.lo);
       break;
     case 'join': {
       if (r) return;
@@ -138,7 +139,7 @@ function handle(ws, m) {
       const ti = typeof m.token === 'string' ? room.players.findIndex(p => p && p.token === m.token) : -1;
       if (ti >= 0) return resume(ws, room, ti);
       if (room.players[0] && room.players[1]) return send(ws, { t: 'error', code: 'full', msg: 'Diese Lobby ist schon voll.' });
-      join(ws, room, m.name);
+      join(ws, room, m.name, m.lo);
       break;
     }
     case 'ready': {
@@ -157,6 +158,20 @@ function handle(ws, m) {
       sendLobby(r);
       break;
     }
+    case 'load': {
+      if (!r || !Array.isArray(m.lo)) return;
+      const ph = r.G.phase;
+      if (ph !== 'lobby' && ph !== 'matchEnd') return;
+      const now = Date.now();
+      if (now - (ws.lastLoad || 0) < 150) return;
+      ws.lastLoad = now;
+      const prev = r.G.lo[ws.idx], next = SIM.cleanLoad(m.lo[0], m.lo[1]);
+      if (prev[0] === next[0] && prev[1] === next[1]) return;
+      SIM.setLoadout(r.G, ws.idx, next[0], next[1]);
+      if (r.players[ws.idx]) r.players[ws.idx].ready = false;
+      sendLobby(r);
+      break;
+    }
     case 'in':
       if (!r) return;
       ws.lastIn = Date.now();
@@ -164,7 +179,7 @@ function handle(ws, m) {
       r.G.f[ws.idx].hold = (m.h | 0) & 15;
       break;
     case 'pr': {
-      if (!r || r.paused || typeof m.k !== 'string' || 'pkws'.indexOf(m.k) < 0 || m.k.length !== 1) return;
+      if (!r || r.paused || typeof m.k !== 'string' || SIM.KEYS.indexOf(m.k) < 0 || m.k.length !== 1) return;
       const F = r.G.f[ws.idx];
       if (F.buf.length < 6) F.buf.push({ k: m.k, t: r.G.tick });
       break;

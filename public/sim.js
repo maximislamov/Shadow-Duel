@@ -1,38 +1,124 @@
 (function (root) {
   'use strict';
-  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48 };
+  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8 };
   const ATK = {
     punch: { su: 5, ac: 4, rc: 10, dmg: 6, rng: [10, 102], h: [110, 170], kb: 4, hs: 15, bs: 9, en: 7, lvl: 'high' },
     kick: { su: 8, ac: 5, rc: 15, dmg: 9, rng: [10, 130], h: [50, 125], kb: 7, hs: 19, bs: 11, en: 9, lvl: 'mid' },
     sweep: { su: 9, ac: 5, rc: 20, dmg: 8, rng: [10, 135], h: [0, 40], kb: 5, hs: 0, bs: 12, en: 9, lvl: 'low', kd: true },
-    slash: { su: 13, ac: 6, rc: 20, dmg: 14, rng: [10, 160], h: [40, 185], kb: 11, hs: 22, bs: 14, en: 12, lvl: 'mid', lunge: 3 },
-    akick: { su: 4, ac: 40, rc: 0, dmg: 8, rng: [0, 112], h: [-10, 110], kb: 6, hs: 16, bs: 10, en: 8, lvl: 'air', air: true },
-    aslash: { su: 6, ac: 12, rc: 30, dmg: 11, rng: [0, 150], h: [-30, 150], kb: 8, hs: 18, bs: 10, en: 10, lvl: 'air', air: true },
-    special: { su: 14, ac: 2, rc: 22, dmg: 0, proj: true }
+    akick: { su: 4, ac: 40, rc: 0, dmg: 8, rng: [0, 112], h: [-10, 110], kb: 6, hs: 16, bs: 10, en: 8, lvl: 'air', air: true }
   };
-  const PROJ = { v: 10.5, dmg: 16, h: [60, 120], w: 26, atk: { lvl: 'mid', kb: 9, bs: 14, en: 0, kd: true, dmg: 16 } };
 
-  function newFighter(i) {
-    return { i, x: i ? 840 : 440, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, hp: C.HP, en: 0, s: 'idle', st: 0, atk: '', hit: false, stun: 0, cr: false, dir: 0, back: false, inv: 0, combo: 0, wins: 0, hold: 0, buf: [], conn: false, chain: [] };
+  // Weapons: each defines the ground slash (L) and the air slash. slashN / aslashN live in ATK.
+  const WP = [
+    { id: 'katana', name: 'Katana', price: 0, desc: 'Ausgewogen: gute Reichweite, solider Schaden.',
+      slash: { su: 13, ac: 6, rc: 20, dmg: 14, rng: [10, 160], h: [40, 185], kb: 11, hs: 22, bs: 14, en: 12, lvl: 'mid', lunge: 3 },
+      aslash: { su: 6, ac: 12, rc: 30, dmg: 11, rng: [0, 150], h: [-30, 150], kb: 8, hs: 18, bs: 10, en: 10, lvl: 'air', air: true } },
+    { id: 'nunchaku', name: 'Nunchaku', price: 100, desc: 'Sehr schnell und gut für Kombos, aber wenig Schaden.',
+      slash: { su: 10, ac: 5, rc: 17, dmg: 8, rng: [10, 130], h: [60, 175], kb: 6, hs: 18, bs: 9, en: 8, lvl: 'mid' },
+      aslash: { su: 4, ac: 10, rc: 24, dmg: 8, rng: [0, 128], h: [-20, 150], kb: 6, hs: 16, bs: 9, en: 9, lvl: 'air', air: true } },
+    { id: 'bo', name: 'Kampfstab', price: 150, desc: 'Größte Reichweite, hält Gegner auf Abstand.',
+      slash: { su: 12, ac: 6, rc: 19, dmg: 12, rng: [10, 195], h: [70, 150], kb: 13, hs: 20, bs: 12, en: 11, lvl: 'mid', lunge: 2 },
+      aslash: { su: 6, ac: 12, rc: 28, dmg: 9, rng: [0, 175], h: [-30, 140], kb: 8, hs: 16, bs: 10, en: 9, lvl: 'air', air: true } },
+    { id: 'kama', name: 'Sicheln', price: 200, desc: 'Tiefer Hakenschlag: muss geduckt geblockt werden.',
+      slash: { su: 11, ac: 6, rc: 20, dmg: 10, rng: [10, 140], h: [0, 70], kb: 7, hs: 18, bs: 12, en: 11, lvl: 'low', lunge: 1 },
+      aslash: { su: 5, ac: 12, rc: 28, dmg: 9, rng: [0, 135], h: [-30, 140], kb: 7, hs: 16, bs: 10, en: 9, lvl: 'air', air: true } },
+    { id: 'hammer', name: 'Kriegshammer', price: 300, desc: 'Langsam, aber riesiger Schaden und wirft um.',
+      slash: { su: 15, ac: 7, rc: 22, dmg: 17, armor: 1, rng: [10, 170], h: [30, 200], kb: 15, hs: 26, bs: 16, en: 15, lvl: 'mid', kd: true, lunge: 2 },
+      aslash: { su: 9, ac: 12, rc: 32, dmg: 14, rng: [0, 150], h: [-30, 150], kb: 10, hs: 20, bs: 12, en: 12, lvl: 'air', air: true, kd: true } }
+  ];
+  WP.forEach((w, i) => { ATK['slash' + i] = w.slash; ATK['aslash' + i] = w.aslash; });
+
+  // Projectile types
+  const PJ = [
+    { id: 'orb', v: 10.5, w: 26, h: [60, 120], y: 90, atk: { lvl: 'mid', kb: 9, bs: 14, en: 0, kd: true, dmg: 15 } },
+    { id: 'wave', v: 8, w: 30, h: [0, 45], y: 18, atk: { lvl: 'low', kb: 8, bs: 14, en: 0, kd: true, dmg: 13 } },
+    { id: 'chi', v: 12, w: 24, h: [60, 125], y: 92, atk: { lvl: 'mid', kb: 10, bs: 12, hs: 22, en: 0, dmg: 12 } },
+    { id: 'knife', v: 16, w: 14, h: [115, 150], y: 132, atk: { lvl: 'high', kb: 4, bs: 8, hs: 16, en: 0, dmg: 7 } }
+  ];
+  const PROJ = PJ[0];
+
+  // Abilities: k = kind; atk = attack state used while casting (see ATK entries below)
+  const CH = [
+    { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.12, desc: 'Vielseitig und schnell, +12 % Schaden.',
+      ab: [
+        { n: 'Schattenkugel', s: 'Kugel', d: 'Langsame Kugel, wirft um.', cost: 35, cd: 300, atk: 'kage_orb' },
+        { n: 'Schattenschritt', s: 'Schritt', d: 'Teleport hinter den Gegner.', cost: 25, cd: 240, atk: 'kage_step' },
+        { n: 'Wirbeltritt', s: 'Wirbel', d: 'Drehtritt, trifft auch hinter dir.', cost: 25, cd: 300, atk: 'kage_spin' },
+        { n: 'Rauchbombe', s: 'Rauch', d: 'Kurz unverwundbar, stößt Gegner weg.', cost: 30, cd: 480, atk: 'kage_smoke' }
+      ] },
+    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.0, back: 2.8, desc: 'Starke Konter und schwere Hiebe.',
+      ab: [
+        { n: 'Iaido', s: 'Iaido', d: 'Blitzschneller Sprint-Schnitt.', cost: 35, cd: 300, atk: 'ronin_iaido' },
+        { n: 'Kriegsschrei', s: 'Schrei', d: '5 s lang +25 % Schaden.', cost: 30, cd: 720, atk: 'ronin_roar' },
+        { n: 'Konterhaltung', s: 'Konter', d: 'Fängt einen Nahkampfangriff ab und kontert.', cost: 25, cd: 300, atk: 'ronin_ctr' },
+        { n: 'Erdspalter', s: 'Welle', d: 'Bodenwelle, nur geduckt blockbar.', cost: 40, cd: 360, atk: 'ronin_wave' }
+      ] },
+    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, desc: 'Zäh, heilt sich und hält viel aus.',
+      ab: [
+        { n: 'Chi-Welle', s: 'Chi', d: 'Schnelle Energiewelle.', cost: 35, cd: 300, atk: 'monk_chi' },
+        { n: 'Heilung', s: 'Heilen', d: 'Heilt 15 LP (bricht bei Treffer ab).', cost: 45, cd: 960, atk: 'monk_heal' },
+        { n: 'Kranich-Sturz', s: 'Sturz', d: 'Sprung nach vorn mit Sturztritt.', cost: 30, cd: 300, atk: 'monk_dive' },
+        { n: 'Eisenhaut', s: 'Eisen', d: '3 s: −25 % Schaden, kein Taumeln.', cost: 45, cd: 900, atk: 'monk_iron' }
+      ] },
+    { id: 'assassin', name: 'Assassine', role: 'Giftmischerin', price: 400, walk: 4.6, back: 3.3, desc: 'Schnell, flink und giftig.',
+      ab: [
+        { n: 'Wurfmesser', s: 'Messer', d: 'Sehr schnelles Messer (hoch).', cost: 20, cd: 210, atk: 'asn_knife' },
+        { n: 'Giftklinge', s: 'Gift', d: '6 s: Treffer vergiften den Gegner.', cost: 35, cd: 840, atk: 'asn_poison' },
+        { n: 'Schattenrolle', s: 'Rolle', d: 'Rolle durch den Gegner hindurch.', cost: 20, cd: 180, atk: 'asn_roll' },
+        { n: 'Blitzstoß', s: 'Stoß', d: 'Vorstoß mit der Klinge.', cost: 30, cd: 330, atk: 'asn_blitz' }
+      ] }
+  ];
+  Object.assign(ATK, {
+    kage_orb: { su: 14, ac: 2, rc: 22, act: 'proj', pj: 0 },
+    kage_step: { su: 6, ac: 2, rc: 8, act: 'tele' },
+    kage_spin: { su: 9, ac: 9, rc: 16, dmg: 15, rng: [-45, 128], h: [40, 160], kb: 9, hs: 22, bs: 14, en: 6, lvl: 'mid', kd: true },
+    kage_smoke: { su: 4, ac: 6, rc: 16, dmg: 5, rng: [-70, 130], h: [0, 200], kb: 13, hs: 26, bs: 14, en: 4, lvl: 'mid', act: 'smoke' },
+    ronin_iaido: { su: 10, ac: 5, rc: 22, dmg: 16, rng: [10, 150], h: [60, 175], kb: 10, hs: 24, bs: 16, en: 6, lvl: 'mid', lunge: 9 },
+    ronin_roar: { su: 14, ac: 2, rc: 10, act: 'buff', b: 'bd', dur: 300 },
+    ronin_ctr: { su: 2, ac: 40, rc: 18, ctr: true },
+    ronin_wave: { su: 16, ac: 2, rc: 20, act: 'proj', pj: 1 },
+    monk_chi: { su: 12, ac: 2, rc: 20, act: 'proj', pj: 2 },
+    monk_heal: { su: 24, ac: 2, rc: 10, act: 'buff', b: 'bh', dur: 120 },
+    monk_dive: { su: 14, ac: 40, rc: 0, dmg: 13, rng: [0, 120], h: [-20, 110], kb: 8, hs: 20, bs: 12, en: 6, lvl: 'air', air: true, kd: true, leap: [12, 7] },
+    monk_iron: { su: 12, ac: 2, rc: 10, act: 'buff', b: 'ba', dur: 180 },
+    asn_knife: { su: 8, ac: 2, rc: 16, act: 'proj', pj: 3 },
+    asn_poison: { su: 10, ac: 2, rc: 10, act: 'buff', b: 'bp', dur: 360 },
+    asn_roll: { su: 0, ac: 0, rc: 24, roll: 9, inv: 22, pass: true },
+    asn_blitz: { su: 9, ac: 5, rc: 20, dmg: 11, rng: [10, 120], h: [60, 165], kb: 8, hs: 22, bs: 14, en: 6, lvl: 'mid', lunge: 8 }
+  });
+  const CTR_HIT = { dmg: 12, lvl: 'mid', kb: 9, kd: true, en: 6 };
+  const ABK = '1234';
+
+  function cleanLoad(ch, wp) {
+    const c = Number.isInteger(ch) && ch >= 0 && ch < CH.length ? ch : 0;
+    const w = Number.isInteger(wp) && wp >= 0 && wp < WP.length ? wp : 0;
+    return [c, w];
+  }
+  function newFighter(i, lo) {
+    const [ch, wp] = cleanLoad(lo && lo[0], lo && lo[1]);
+    return { i, ch, wp, x: i ? 840 : 440, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, hp: C.HP, en: 0, s: 'idle', st: 0, atk: '', hit: false, stun: 0, cr: false, dir: 0, back: false, inv: 0, combo: 0, wins: 0, hold: 0, buf: [], conn: false, chain: [],
+      cd: [0, 0, 0, 0], bd: 0, ba: 0, bh: 0, bp: 0, ps: 0, hc: 0 };
   }
   function newGame() {
-    return { phase: 'lobby', pt: 0, round: 1, timer: C.ROUND, tick: 0, hs: 0, f: [newFighter(0), newFighter(1)], proj: [], ev: [], rw: -1, mw: -1 };
+    return { phase: 'lobby', pt: 0, round: 1, timer: C.ROUND, tick: 0, hs: 0, lo: [[0, 0], [0, 0]], f: [newFighter(0), newFighter(1)], proj: [], ev: [], rw: -1, mw: -1 };
   }
   function resetRound(G) {
     for (let i = 0; i < 2; i++) {
-      const o = G.f[i], n = newFighter(i);
+      const o = G.f[i], n = newFighter(i, G.lo[i]);
       n.wins = o.wins; n.hold = o.hold; n.en = Math.round(o.en * 0.5); G.f[i] = n;
     }
     G.proj = []; G.timer = C.ROUND; G.phase = 'countdown'; G.pt = C.CD; G.rw = -1; G.hs = 0;
     G.ev.push({ e: 'round', r: G.round });
   }
+  function setLoadout(G, i, ch, wp) { G.lo[i] = cleanLoad(ch, wp); G.f[i].ch = G.lo[i][0]; G.f[i].wp = G.lo[i][1]; }
   function startMatch(G) {
     G.round = 1; G.mw = -1;
     G.f.forEach(f => { f.wins = 0; f.en = 0; });
     resetRound(G);
   }
   function toLobby(G) {
-    const n = newGame(); n.tick = G.tick; Object.assign(G, n);
+    const lo = G.lo, n = newGame(); n.tick = G.tick; n.lo = lo; Object.assign(G, n);
+    for (let i = 0; i < 2; i++) G.f[i] = newFighter(i, lo[i]);
   }
 
   function take(F, keys) {
@@ -41,24 +127,81 @@
     }
     return null;
   }
-  function start(G, F, p, D) {
-    const a = p === 'p' ? 'punch' : p === 'k' ? (D ? 'sweep' : 'kick') : p === 'w' ? 'slash' : 'special';
-    if (a === 'special') { if (F.en < 100) return false; F.en = 0; }
+  function normalFor(F, p, D) { return p === 'p' ? 'punch' : p === 'k' ? (D ? 'sweep' : 'kick') : 'slash' + F.wp; }
+  function begin(G, F, a, extra) {
     if (F.s === 'attack') F.chain.push(F.atk); else F.chain = [];
     F.s = 'attack'; F.atk = a; F.st = 0; F.hit = false; F.conn = false; F.cr = a === 'sweep'; F.dir = 0;
-    G.ev.push({ e: 'sw', i: F.i, a });
+    const A = ATK[a];
+    if (A.leap) { F.vy = A.leap[0]; F.vx = F.f * A.leap[1]; }
+    if (A.inv) F.inv = Math.max(F.inv, A.inv);
+    G.ev.push(Object.assign({ e: 'sw', i: F.i, a }, extra || {}));
     return true;
+  }
+  function start(G, F, p, D) {
+    if (p === 'l' || p === 'r') {
+      if (F.hc > 0 || F.s === 'attack') return false;
+      const dx = p === 'r' ? 1 : -1, backHop = dx !== F.f;
+      F.s = 'hop'; F.st = 0; F.vy = C.HOP_VY; F.vx = dx * C.HOP_VX; F.cr = false; F.dir = backHop ? -1 : 1; F.hc = C.HOP_CD;
+      if (backHop) F.inv = Math.max(F.inv, C.HOP_INV);
+      G.ev.push({ e: 'hop', i: F.i, b: backHop ? 1 : 0 });
+      return true;
+    }
+    const ai = p === 's' ? 0 : ABK.indexOf(p);
+    if (ai >= 0) {
+      const ab = CH[F.ch].ab[ai];
+      if (F.cd[ai] > 0 || F.en < ab.cost) return false;
+      F.en -= ab.cost; F.cd[ai] = ab.cd;
+      return begin(G, F, ab.atk, { ab: ai });
+    }
+    return begin(G, F, normalFor(F, p, D));
+  }
+
+  function doAct(G, F, O, A) {
+    switch (A.act) {
+      case 'proj': spawnProj(G, F, A.pj); break;
+      case 'tele': {
+        const side = O.x >= F.x ? 1 : -1;
+        let nx = Math.abs(O.x - F.x) < 460 ? O.x + side * 70 : F.x + side * 200;
+        nx = Math.max(C.L, Math.min(C.R, nx));
+        G.ev.push({ e: 'smoke', x: Math.round(F.x), y: 90 });
+        F.x = nx; F.inv = Math.max(F.inv, 12);
+        G.ev.push({ e: 'smoke', x: Math.round(F.x), y: 90 });
+        F.f = O.x > F.x ? 1 : -1;
+        break;
+      }
+      case 'smoke':
+        F.inv = Math.max(F.inv, 22);
+        G.ev.push({ e: 'smoke', x: Math.round(F.x), y: 80, big: 1 });
+        break;
+      case 'buff':
+        F[A.b] = A.dur;
+        G.ev.push({ e: 'buff', i: F.i, b: A.b });
+        break;
+    }
+  }
+
+  function statusStep(G, F) {
+    for (let k = 0; k < 4; k++) if (F.cd[k] > 0) F.cd[k]--;
+    if (F.hc > 0) F.hc--;
+    if (F.bd > 0) F.bd--;
+    if (F.ba > 0) F.ba--;
+    if (F.bp > 0) F.bp--;
+    if (F.bh > 0) { F.bh--; if (F.bh % 8 === 0 && F.hp > 0 && F.hp < C.HP) F.hp++; }
+    if (F.ps > 0) { F.ps--; if (F.ps % 15 === 0 && F.hp > 1) F.hp--; }
+    if (F.s !== 'ko') F.en = Math.min(100, F.en + C.EN_REGEN);
   }
 
   function fstep(G, F, O, ctl) {
     F.st++;
     if (F.inv > 0) F.inv--;
+    if (ctl) statusStep(G, F);
     const onG = F.y <= 0;
     const h = ctl ? F.hold : 0;
     const L = (h & 1) && !(h & 2), R = (h & 2) && !(h & 1), U = h & 4, D = h & 8;
     const back = F.f > 0 ? !!L : !!R, fwd = F.f > 0 ? !!R : !!L;
     F.back = back;
     if (!ctl) F.buf.length = 0; else F.buf = F.buf.filter(p => G.tick - p.t <= 10);
+    const CHD = CH[F.ch] || CH[0];
 
     switch (F.s) {
       case 'bstun':
@@ -79,13 +222,14 @@
         if (A.air) {
           if (onG && F.st > 1) { F.s = 'land'; F.st = 0; F.atk = ''; }
         } else {
-          if (A.proj && F.st === A.su) spawnProj(G, F);
+          if (A.act && F.st === A.su) doAct(G, F, O, A);
           if (F.st >= A.su + A.ac + A.rc) {
             F.s = F.atk === 'sweep' && D ? 'crouch' : 'idle'; F.st = 0; F.atk = ''; F.cr = F.s === 'crouch';
           } else if (F.conn && F.st >= A.su + A.ac && ctl && F.chain.length < 2) {
-            const p = take(F, 'pkw');
+            const p = take(F, 'pkw1234');
             if (p) {
-              const nx = p === 'p' ? 'punch' : p === 'k' ? (D ? 'sweep' : 'kick') : 'slash';
+              const ai = ABK.indexOf(p);
+              const nx = ai >= 0 ? CHD.ab[ai].atk : normalFor(F, p, D);
               if (nx !== F.atk && F.chain.indexOf(nx) < 0) start(G, F, p, D);
             }
           }
@@ -95,7 +239,7 @@
     }
 
     if (ctl && onG && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch')) {
-      const p = take(F, 'pkws');
+      const p = take(F, 'pkws1234lr');
       if (!(p && start(G, F, p, D))) {
         if (U) { F.s = 'jump'; F.st = 0; F.vy = C.JUMP; F.vx = (fwd ? 1 : back ? -1 : 0) * F.f * C.JX; F.cr = false; F.dir = 0; }
         else if (D) { if (F.s !== 'crouch') { F.s = 'crouch'; F.st = 0; } F.cr = true; F.dir = 0; }
@@ -105,15 +249,19 @@
     }
     if (ctl && F.s === 'jump') {
       const p = take(F, 'kwp');
-      if (p) { F.s = 'attack'; F.atk = p === 'w' ? 'aslash' : 'akick'; F.st = 0; F.hit = false; G.ev.push({ e: 'sw', i: F.i, a: F.atk }); }
+      if (p) { F.s = 'attack'; F.atk = p === 'w' ? 'aslash' + F.wp : 'akick'; F.st = 0; F.hit = false; F.conn = false; F.chain = []; G.ev.push({ e: 'sw', i: F.i, a: F.atk }); }
     }
     if (!ctl && onG && (F.s === 'walk' || F.s === 'crouch')) { F.s = 'idle'; F.st = 0; F.cr = false; F.dir = 0; }
     const winner = (G.phase === 'roundEnd' && G.rw === F.i && G.pt < C.RE - 50) || (G.phase === 'matchEnd' && G.mw === F.i);
     if (winner && onG && (F.s === 'idle' || F.s === 'land')) { F.s = 'win'; F.st = 0; }
 
-    if (onG && F.s !== 'jump') {
-      if (F.s === 'walk') F.vx = F.dir > 0 ? F.f * C.WALK : -F.f * C.BACK;
-      else if (F.s === 'attack') { const A = ATK[F.atk]; if (!A.air) F.vx = (A.lunge && F.st < A.su) ? F.f * A.lunge : 0; }
+    if (onG && F.s !== 'jump' && F.s !== 'hop') {
+      if (F.s === 'walk') F.vx = F.dir > 0 ? F.f * CHD.walk : -F.f * CHD.back;
+      else if (F.s === 'attack') {
+        const A = ATK[F.atk];
+        if (A.roll) F.vx = F.st < A.rc - 6 ? F.f * A.roll : 0;
+        else if (!A.air) F.vx = (A.lunge && F.st < A.su) ? F.f * A.lunge : 0;
+      }
       else if (F.s === 'hit' || F.s === 'bstun' || F.s === 'down' || F.s === 'ko') { F.vx *= 0.82; if (Math.abs(F.vx) < 0.1) F.vx = 0; }
       else F.vx = 0;
     }
@@ -122,7 +270,7 @@
       F.vy -= C.GRAV; F.y += F.vy;
       if (F.y <= 0) {
         F.y = 0; F.vy = 0;
-        if (F.s === 'jump') { F.s = 'land'; F.st = 0; }
+        if (F.s === 'jump' || F.s === 'hop') { F.s = 'land'; F.st = 0; }
         else if (F.s === 'hit') { F.s = 'down'; F.st = 20; }
       }
     }
@@ -138,7 +286,14 @@
     return true;
   }
 
-  function applyHit(G, F, O, A, dir, hy) {
+  function applyHit(G, F, O, A, dir, hy, isProj) {
+    if (!isProj && O.s === 'attack' && ATK[O.atk] && ATK[O.atk].ctr && O.st >= ATK[O.atk].su && O.st < ATK[O.atk].su + ATK[O.atk].ac && O.y <= 0) {
+      O.s = 'idle'; O.st = 0; O.atk = ''; O.inv = Math.max(O.inv, 10);
+      G.ev.push({ e: 'ctr', x: Math.round((F.x + O.x) / 2), y: Math.round(hy), i: O.i });
+      F.s = 'idle'; F.atk = ''; F.back = false; F.cr = false;
+      applyHit(G, O, F, CTR_HIT, -dir, hy, true);
+      return false;
+    }
     if (canBlock(O, A.lvl)) {
       const d = Math.max(1, Math.round(A.dmg * 0.15));
       O.hp = Math.max(1, O.hp - d); O.s = 'bstun'; O.st = 0; O.stun = A.bs; O.vx = dir * A.kb * 0.8;
@@ -147,14 +302,20 @@
       return false;
     } else {
       if (O.s === 'hit' || O.s === 'down') O.combo++; else O.combo = 0;
-      const d = Math.max(1, Math.round(A.dmg * Math.max(0.5, 1 - 0.12 * O.combo)));
-      O.hp -= d; O.en = Math.min(100, O.en + A.en * 0.6); F.en = Math.min(100, F.en + A.en);
+      let m = Math.max(0.5, 1 - 0.12 * O.combo);
+      if (F.bd > 0) m *= 1.25;
+      m *= CH[F.ch].dmg || 1;
+      if (O.ba > 0) m *= 0.75;
+      const d = Math.max(1, Math.round(A.dmg * m));
+      O.hp -= d; O.en = Math.min(100, O.en + (A.en || 0) * 0.6); F.en = Math.min(100, F.en + (A.en || 0));
+      O.bh = 0;
+      if (F.bp > 0 && !isProj) O.ps = 120;
       const air = O.y > 0;
-      if (A.kd || air) { O.s = 'down'; O.st = 0; O.vy = air ? 6 : 5; O.vx = dir * (A.kb + 2); O.cr = false; }
-      else { O.s = 'hit'; O.st = 0; O.stun = Math.max(8, A.hs - O.combo * 3); O.vx = dir * A.kb; O.cr = false; }
-      O.atk = '';
+      if (A.kd || air) { O.s = 'down'; O.st = 0; O.vy = air ? 6 : 5; O.vx = dir * (A.kb + 2); O.cr = false; O.atk = ''; }
+      else if (O.ba > 0 || (O.s === 'attack' && ATK[O.atk] && ATK[O.atk].armor && O.st >= 11 && O.st < ATK[O.atk].su)) { O.vx = dir * A.kb * 0.4; }
+      else { O.s = 'hit'; O.st = 0; O.stun = Math.max(8, (A.hs || 18) - O.combo * 3); O.vx = dir * A.kb; O.cr = false; O.atk = ''; }
       G.hs = A.dmg >= 12 ? 7 : 5;
-      G.ev.push({ e: 'hit', x: Math.round(O.x - dir * 20), y: Math.round(hy), d, i: O.i, c: O.combo });
+      G.ev.push({ e: 'hit', x: Math.round(O.x - dir * 20), y: Math.round(hy), d, i: O.i, c: O.combo, ps: F.bp > 0 && !isProj ? 1 : 0 });
     }
     if (O.hp < 0) O.hp = 0;
     return true;
@@ -163,7 +324,7 @@
   function hits(G, F, O) {
     if (F.s !== 'attack' || F.hit) return null;
     const A = ATK[F.atk];
-    if (A.proj) return null;
+    if (!A.rng) return null;
     if (F.st < A.su || F.st >= A.su + A.ac) return null;
     if (O.inv > 0 || O.s === 'down' || O.s === 'ko') return null;
     const x1 = F.x + F.f * A.rng[0], x2 = F.x + F.f * A.rng[1];
@@ -173,35 +334,38 @@
     const top = O.y + (O.cr ? C.CROUCH : C.STAND);
     if (ay1 < O.y || ay0 > top) return null;
     F.hit = true;
-    return { F, O, A, dir: F.f, hy: (Math.max(ay0, O.y) + Math.min(ay1, top)) / 2 };
+    const dir = A.rng[0] < 0 ? (O.x >= F.x ? 1 : -1) : F.f;
+    return { F, O, A, dir, hy: (Math.max(ay0, O.y) + Math.min(ay1, top)) / 2 };
   }
 
-  function spawnProj(G, F) {
-    G.proj.push({ x: F.x + F.f * 60, vx: F.f * PROJ.v, o: F.i, dead: false });
-    G.ev.push({ e: 'orb', i: F.i });
+  function spawnProj(G, F, t) {
+    G.proj.push({ x: F.x + F.f * 60, vx: F.f * PJ[t || 0].v, o: F.i, t: t || 0, dead: false });
+    G.ev.push({ e: 'orb', i: F.i, t: t || 0 });
   }
   function projStep(G) {
     for (const P of G.proj) {
+      const T = PJ[P.t] || PJ[0];
       P.x += P.vx;
       const O = G.f[1 - P.o];
-      if (!P.dead && O.inv === 0 && O.s !== 'down' && O.s !== 'ko' && Math.abs(O.x - P.x) < PROJ.w + 20) {
+      if (!P.dead && O.inv === 0 && O.s !== 'down' && O.s !== 'ko' && Math.abs(O.x - P.x) < T.w + 20) {
         const top = O.y + (O.cr ? C.CROUCH : C.STAND);
-        if (PROJ.h[1] >= O.y && PROJ.h[0] <= top) { P.dead = true; applyHit(G, G.f[P.o], O, PROJ.atk, P.vx > 0 ? 1 : -1, 90); }
+        if (T.h[1] >= O.y && T.h[0] <= top) { P.dead = true; applyHit(G, G.f[P.o], O, T.atk, P.vx > 0 ? 1 : -1, T.y, true); }
       }
       if (P.x < 0 || P.x > 1280) P.dead = true;
     }
     for (let a = 0; a < G.proj.length; a++) for (let b = a + 1; b < G.proj.length; b++) {
-      const A = G.proj[a], B = G.proj[b];
-      if (!A.dead && !B.dead && A.o !== B.o && Math.abs(A.x - B.x) < PROJ.w * 2) {
-        A.dead = B.dead = true; G.ev.push({ e: 'clash', x: Math.round((A.x + B.x) / 2), y: 90 });
+      const A = G.proj[a], B = G.proj[b], TA = PJ[A.t] || PJ[0], TB = PJ[B.t] || PJ[0];
+      if (!A.dead && !B.dead && A.o !== B.o && Math.abs(A.x - B.x) < TA.w + TB.w && TA.h[0] <= TB.h[1] && TB.h[0] <= TA.h[1]) {
+        A.dead = B.dead = true; G.ev.push({ e: 'clash', x: Math.round((A.x + B.x) / 2), y: Math.round((TA.y + TB.y) / 2) });
       }
     }
     G.proj = G.proj.filter(p => !p.dead);
   }
 
+  const passing = F => F.s === 'attack' && ATK[F.atk] && ATK[F.atk].pass;
   function separate(G) {
     const a = G.f[0], b = G.f[1];
-    if (a.s === 'ko' || b.s === 'ko' || Math.abs(a.y - b.y) >= 120) return;
+    if (a.s === 'ko' || b.s === 'ko' || Math.abs(a.y - b.y) >= 120 || passing(a) || passing(b)) return;
     const dx = b.x - a.x;
     if (Math.abs(dx) >= C.GAP) return;
     const s = dx > 0 ? 1 : dx < 0 ? -1 : a.f;
@@ -261,12 +425,13 @@
   function pack(G) {
     return {
       t: 's', p: G.phase, pt: G.pt, r: G.round, tm: G.timer, rw: G.rw, mw: G.mw,
-      f: G.f.map(F => [r1(F.x), r1(F.y), F.f, F.s, F.st, F.hp, Math.floor(F.en), F.atk, F.cr ? 1 : 0, F.dir, F.back ? 1 : 0, F.wins, F.inv > 0 ? 1 : 0, F.combo]),
-      j: G.proj.map(P => [r1(P.x), P.vx > 0 ? 1 : -1, P.o])
+      f: G.f.map(F => [r1(F.x), r1(F.y), F.f, F.s, F.st, F.hp, Math.floor(F.en), F.atk, F.cr ? 1 : 0, F.dir, F.back ? 1 : 0, F.wins, F.inv > 0 ? 1 : 0, F.combo,
+        F.ch, F.wp, F.cd.map(c => Math.ceil(c / 6)), (F.bd > 0 ? 1 : 0) | (F.ba > 0 ? 2 : 0) | (F.bh > 0 ? 4 : 0) | (F.bp > 0 ? 8 : 0) | (F.ps > 0 ? 16 : 0)]),
+      j: G.proj.map(P => [r1(P.x), P.vx > 0 ? 1 : -1, P.o, P.t])
     };
   }
 
-  const API = { C, ATK, PROJ, newGame, step, startMatch, resetRound, toLobby, pack };
+  const API = { C, ATK, PROJ, PJ, CH, WP, newGame, step, startMatch, resetRound, toLobby, pack, cleanLoad, setLoadout, KEYS: 'pkws1234lr' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API;
   else root.SIM = API;
 })(typeof window !== 'undefined' ? window : this);
