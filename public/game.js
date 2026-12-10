@@ -1668,7 +1668,7 @@
   }
   // ---------- ability cutscene ----------
   const CUT_COL = ['178,140,255', '255,90,74', '255,194,74', '93,255,106'];
-  let abCut = null;
+  let abCut = null, cutDone = false;
   const dispV = [null, null];
   function springPose(i, tp, dt, K, D) {
     if (!disp[i] || !dispV[i]) { disp[i] = Object.assign({}, tp); dispV[i] = {}; for (const k of KEYS) dispV[i][k] = 0; return; }
@@ -1689,7 +1689,7 @@
     if (!abCut) return -1;
     if ((lobby && lobby.paused) || !pauseMenu.classList.contains('hidden')) abCut.t += dt;
     const u = (now - abCut.t) / abCut.dur;
-    if (u >= 1) { abCut = null; return -1; }
+    if (u >= 1) { abCut = null; cutDone = true; return -1; }
     return Math.max(0, u);
   }
   function drawCutBg(F, u, e, now) {
@@ -1741,7 +1741,8 @@
     let s = sample(now);
     if (!s) { S.step(preview); s = unpack(S.pack(preview), null, 0); }
     curS = s;
-    if (!abCut && s.cs > 0 && s.p === 'fight') {
+    if (!s.cs) cutDone = false;
+    if (!abCut && !cutDone && s.cs > 0 && s.p === 'fight') {
       const ci = s.f.findIndex(F => F.s === 'attack' && (CH[F.ch] || CH[0]).ab[0].atk === F.atk);
       if (ci >= 0) abCut = { i: ci, ch: s.f[ci].ch || 0, n: (CH[s.f[ci].ch] || CH[0]).ab[0].n, t: now - (C.CS - s.cs) * TICKMS, dur: C.CS * TICKMS };
     }
