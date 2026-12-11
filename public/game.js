@@ -444,7 +444,7 @@
 
   // ---------- input ----------
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
-  const HOLD = { KeyA: 1, ArrowLeft: 1, KeyD: 2, ArrowRight: 2, KeyW: 4, ArrowUp: 4, Space: 4, KeyS: 8, ArrowDown: 8 };
+  const HOLD = { KeyE: 16, ShiftLeft: 16, Numpad0: 16, KeyA: 1, ArrowLeft: 1, KeyD: 2, ArrowRight: 2, KeyW: 4, ArrowUp: 4, Space: 4, KeyS: 8, ArrowDown: 8 };
   const PRESS = { KeyJ: 'p', KeyK: 'k', KeyL: 'w', KeyU: '1', KeyI: '1', KeyO: '1', KeyP: '1', Digit1: '1', Digit2: '1', Digit3: '1', Digit4: '1', Numpad1: '1', Numpad2: '1', Numpad3: '1', Numpad4: '1' };
   const DTAP = 260;
   let lastTap = { d: 0, t: 0 }, padTap = { h: 0, t: 0 };
@@ -454,6 +454,7 @@
   function pauseUiTarget(e) { return !!(e.target.closest && e.target.closest('#btnPause, #pauseMenu')); }
   function touchInputPaused() { return botMode && !pauseMenu.classList.contains('hidden'); }
   addEventListener('pointerdown', e => { if (fin && !(e.target.closest && e.target.closest('#touch, #btnPause, #pauseMenu'))) skipFinisher(); });
+  const keysDown = new Set();
   addEventListener('keydown', e => {
     if (e.target && e.target.tagName === 'INPUT') return;
     if (fin && !finDone(performance.now())) { if (!e.repeat && !PRESS[e.code] && !HOLD[e.code]) skipFinisher(); return; }
@@ -467,7 +468,8 @@
     if (!inGame()) return;
     if (HOLD[e.code]) {
       const d = HOLD[e.code];
-      if (!e.repeat && (d === 1 || d === 2)) {
+      keysDown.add(e.code);
+      if (!e.repeat && (d === 1 || d === 2) && !(held & 16)) {
         const now = performance.now();
         if (lastTap.d === d && now - lastTap.t < DTAP) { send({ t: 'pr', k: d === 1 ? 'l' : 'r' }); lastTap = { d: 0, t: 0 }; }
         else lastTap = { d, t: now };
@@ -476,8 +478,8 @@
     }
     else if (PRESS[e.code]) { if (!e.repeat) send({ t: 'pr', k: PRESS[e.code] }); e.preventDefault(); }
   });
-  addEventListener('keyup', e => { if (HOLD[e.code]) { held &= ~HOLD[e.code]; sendHeld(); } });
-  addEventListener('blur', () => { if (resetTouchUI) resetTouchUI(); else { held = 0; sendHeld(); } });
+  addEventListener('keyup', e => { const b = HOLD[e.code]; if (b) { keysDown.delete(e.code); if (![...keysDown].some(c => HOLD[c] & b)) held &= ~b; sendHeld(); } });
+  addEventListener('blur', () => { keysDown.clear(); if (resetTouchUI) resetTouchUI(); else { held = 0; sendHeld(); } });
   const zoomed = () => !!(window.visualViewport && window.visualViewport.scale > 1.05);
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => document.addEventListener(ev, e => { if (inGame() && !zoomed()) e.preventDefault(); }, { passive: false }));
   $('touch').addEventListener('touchstart', e => { if (inGame() && !pauseUiTarget(e) && !touchInputPaused()) e.preventDefault(); }, { passive: false });
@@ -646,6 +648,7 @@
     if (!AC || AC.state !== 'running') return;
     try {
       if (k === 'hit') { noise(big ? 0.22 : 0.14, 1400, 'lowpass', 0.9); tone(140, 50, 0.18, 0.7); }
+      else if (k === 'fall') { tone(75, 32, 0.32, 0.6); noise(0.18, 420, 'lowpass', 0.6); }
       else if (k === 'blk') { noise(0.06, 2500, 'highpass', 0.5); tone(900, 600, 0.12, 0.15, 'triangle'); }
       else if (k === 'sw') noise(big ? 0.22 : 0.12, big ? 900 : 1600, 'bandpass', big ? 0.5 : 0.3);
       else if (k === 'orb') { if (big === 3) noise(0.12, 3000, 'highpass', 0.35); else if (big === 1) { noise(0.4, 300, 'lowpass', 0.8); tone(80, 40, 0.4, 0.4); } else { tone(big === 2 ? 400 : 200, big === 2 ? 1000 : 600, 0.4, 0.25, 'sawtooth'); tone(100, 300, 0.4, 0.2); } }
@@ -879,6 +882,14 @@
     special_w: P({ lean: -10, fA: 30, fE: 130, bA: 30, bE: 130, sw: 160 }),
     special_s: P({ lean: 15, fA: 90, fE: 0, bA: 86, bE: 4, fL: 36, fK: -25, bL: -36, bK: -5, sw: 105 }),
     hit: P({ lean: -28, head: -25, fA: 20, fE: 40, bA: -40, bE: 30, fL: 14, fK: -25, bL: -26, bK: -10, sw: 120 }),
+    hitHead: P({ lean: -38, head: -42, fA: -20, fE: 30, bA: -65, bE: 20, fL: 32, fK: -20, bL: -36, bK: -14, sw: 110 }),
+    hitHead2: P({ lean: -20, head: -16, fA: 40, fE: 60, bA: -30, bE: 40, fL: 20, fK: -26, bL: -28, bK: -12, sw: 125 }),
+    hitBody: P({ lean: 44, head: 26, fA: 22, fE: 122, bA: 18, bE: 128, fL: 42, fK: -72, bL: -26, bK: -52, sw: 120 }),
+    hitBody2: P({ lean: 26, head: 12, fA: 38, fE: 110, bA: 28, bE: 115, fL: 32, fK: -56, bL: -22, bK: -40, sw: 130 }),
+    hitLegs: P({ lean: 20, head: -12, fA: 85, fE: 30, bA: -75, bE: 20, fL: -6, fK: -78, bL: -32, bK: -52, sw: 120 }),
+    fall: P({ lean: -66, head: -26, fA: 152, fE: 20, bA: 122, bE: 30, fL: 60, fK: -30, bL: 30, bK: -42, sw: 100 }),
+    fallLegs: P({ lean: -76, head: 12, fA: 140, fE: 20, bA: 162, bE: 10, fL: 112, fK: -10, bL: 96, bK: -30, sw: 95 }),
+    getup: P({ lean: 34, head: -8, fA: 30, fE: 50, bA: 8, bE: 60, fL: 82, fK: -112, bL: -38, bK: -100, sw: 130 }),
     down: P({ lean: -88, head: -5, fA: 150, fE: 10, bA: 100, bE: 20, fL: 88, fK: -5, bL: 80, bK: -25, sw: 90 }),
     win: P({ lean: 0, head: 12, fA: 168, fE: 10, bA: 12, bE: 30, fL: 15, fK: -10, bL: -15, bK: -10, sw: 182 })
   };
@@ -906,9 +917,9 @@
     let p;
     switch (F.s) {
       case 'attack': return atkPose(F.atk, F.st);
-      case 'crouch': p = F.back && O && O.s === 'attack' ? lerpP(PO.crouch, PO.block, 0.5) : PO.crouch; p = Object.assign({}, p, { fL: 85, fK: -120, bL: 15, bK: -125 }); break;
+      case 'crouch': p = F.back ? lerpP(PO.crouch, PO.block, 0.5) : PO.crouch; p = Object.assign({}, p, { fL: 85, fK: -120, bL: 15, bK: -125 }); break;
       case 'walk': {
-        const blocking = F.back && O && (O.s === 'attack') && Math.abs(O.x - F.x) < 260;
+        const blocking = F.back;
         p = Object.assign({}, blocking ? PO.block : PO.idle);
         const ph2 = F.st * 0.2 * (F.dir || 1), s = Math.sin(ph2);
         p.fL = 22 + 22 * s; p.bL = -20 - 22 * s;
@@ -920,11 +931,17 @@
       case 'hop': p = F.st < 18 ? PO.tuck : PO.jump; break;
       case 'land': p = PO.land; break;
       case 'bstun': p = F.cr ? Object.assign({}, PO.block, { lean: 18, fL: 85, fK: -120, bL: 15, bK: -125 }) : PO.block; break;
-      case 'hit': p = F.st < 6 ? Object.assign({}, PO.hit, { lean: PO.hit.lean - 14, head: PO.hit.head - 14, fA: PO.hit.fA + 25 }) : PO.hit; break;
-      case 'down': case 'ko': p = PO.down; break;
+      case 'hit': {
+        const z = F.hz === 1 ? ['hitHead', 'hitHead2'] : F.hz === 3 ? ['hitLegs', 'hitLegs'] : ['hitBody', 'hitBody2'];
+        p = lerpP(PO[z[0]], PO[z[1]], ease(Math.max(0, Math.min(1, (F.st - 4) / 14))));
+        break;
+      }
+      case 'down': case 'ko':
+        p = F.y > 2 ? (F.hz === 3 ? PO.fallLegs : PO.fall) : F.s === 'down' && F.st >= 40 ? lerpP(PO.down, PO.getup, ease(Math.min(1, (F.st - 40) / 10))) : PO.down;
+        break;
       case 'win': p = Object.assign({}, PO.win, { fA: 168 + Math.sin(t * 6) * 6 }); break;
       default: {
-        const blocking = F.back && O && O.s === 'attack' && Math.abs(O.x - F.x) < 260;
+        const blocking = F.back;
         p = Object.assign({}, blocking ? PO.block : PO.idle);
         const b = Math.sin(t * 2.6 + F.i);
         p.lean += b * 2; p.fA += b * 3; p.bA += b * 2; p.fK -= b * 3; p.bK -= b * 3;
@@ -1165,7 +1182,7 @@
   }
   function unpack(d, d2, u) {
     const fs = d.f.map((a, i) => {
-      const F = { i, x: a[0], y: a[1], f: a[2], s: a[3], st: a[4], hp: a[5], en: a[6], atk: a[7], cr: !!a[8], dir: a[9], back: !!a[10], wins: a[11], inv: a[12], combo: a[13], ch: a[14] || 0, wp: a[15] || 0, cd: a[16] || [0, 0, 0, 0], fx: a[17] || 0 };
+      const F = { i, x: a[0], y: a[1], f: a[2], s: a[3], st: a[4], hp: a[5], en: a[6], atk: a[7], cr: !!a[8], dir: a[9], back: !!a[10], wins: a[11], inv: a[12], combo: a[13], ch: a[14] || 0, wp: a[15] || 0, cd: a[16] || [0, 0, 0, 0], fx: a[17] || 0, hz: a[18] || 0 };
       if (d2) {
         const b = d2.f[i];
         if (Math.abs(b[0] - a[0]) < 80) { F.x += (b[0] - a[0]) * u; F.y += (b[1] - a[1]) * u; }
@@ -1195,6 +1212,8 @@
         pushP({ ring: true, x: e.x, y: GY - e.y, r: 6, l: 1 });
         { const A = curS && curS.f[1 - e.i]; if (A && /slash|iaido|blitz|shadow/.test(A.atk)) pushP({ cut: 1, x: e.x, y: GY - e.y, a: (A.f > 0 ? -0.55 : 0.55) + (Math.random() - 0.5) * 0.5, l: 1, len: 80 + e.d * 4, c: WP_TR[A.wp || 0] });
           if (OPT.gore && A && e.d >= 6) blood(e.x, GY - e.y, 4 + (e.d >> 1), 7, A.f); }
+        if (e.z === 1) { for (let k = 0; k < 6; k++) pushP({ x: e.x, y: GY - e.y, vx: (Math.random() - 0.5) * 5 - (curS && curS.f[e.i] ? curS.f[e.i].f * 3 : 0), vy: -2 - Math.random() * 3, l: 0.8, c: '#ffffff', s: 2.5 }); pushP({ ring: true, x: e.x, y: GY - e.y, r: 14, l: 0.7 }); shake = Math.max(shake, 9); }
+        else if (e.z === 3) for (let k = 0; k < 8; k++) pushP({ x: e.x + (Math.random() - 0.5) * 30, y: GY - 4, vx: (Math.random() - 0.5) * 4, vy: -Math.random() * 2.5, l: 0.9, c: 'rgba(190,170,140,.7)', s: 3 + Math.random() * 4 });
         if (e.c >= 1) pushP({ text: `${e.c + 1} HIEBE!`, x: e.x, y: GY - e.y - 60, l: 1.4 });
         break;
       }
@@ -1232,6 +1251,10 @@
         break;
       }
       case 'orb': sfx('orb', e.t); break;
+      case 'fall':
+        sfx('fall'); shake = Math.max(shake, 7);
+        for (let k = 0; k < 16; k++) pushP({ x: e.x + (Math.random() - 0.5) * 90, y: GY - 3, vx: (Math.random() - 0.5) * 6, vy: -Math.random() * 3.2, l: 1.1, c: k & 1 ? 'rgba(200,180,150,.65)' : 'rgba(140,125,105,.6)', s: 3 + Math.random() * 5 });
+        break;
       case 'clash': sfx('clash'); shake = 8; for (let k = 0; k < 30; k++) pushP({ x: e.x, y: GY - e.y, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14, l: 1, c: '#c58bff', s: 3 }); break;
       case 'round': lastAnnRound = e.r; announce = { txt: `RUNDE ${e.r}`, sub: e.r === 1 ? MAP_NAMES[curMap] : '', t: performance.now(), dur: 2300 }; sfx('gong'); break;
       case 'fight': announce = { txt: 'KÄMPFT!', t: performance.now(), dur: 900, col: '#ff7a2f' }; sfx('gong'); break;
@@ -1668,7 +1691,7 @@
   }
   // ---------- ability cutscene ----------
   const CUT_COL = ['178,140,255', '255,90,74', '255,194,74', '93,255,106'];
-  let abCut = null, cutDone = false;
+  let abCut = null, cutDone = false, camZ = 1.2, camX = 640;
   const dispV = [null, null];
   function springPose(i, tp, dt, K, D) {
     if (!disp[i] || !dispV[i]) { disp[i] = Object.assign({}, tp); dispV[i] = {}; for (const k of KEYS) dispV[i][k] = 0; return; }
@@ -1762,11 +1785,19 @@
     if (fin && !finOn) fin = null;
     if (finOn) drawFinisher(now, dt);
     else {
+    {
+      const fa = s.f[0], fb = s.f[1], tz = Math.min(1.34, Math.max(1.12, 1280 / (Math.abs(fa.x - fb.x) + 380)));
+      const k = 1 - Math.pow(0.9, dt / 16.7);
+      camZ += (tz - camZ) * k;
+      const lim = 640 / camZ - 60, cl = v => Math.max(lim, Math.min(W - lim, v));
+      camX = cl(camX + (cl((fa.x + fb.x) / 2) - camX) * k);
+      ctx.translate(640, GY + 20); ctx.scale(camZ, camZ); ctx.translate(-camX, -GY - 20);
+    }
     if (cF) {
       const z = 1 + 0.3 * ce, tx = Math.max(640 / z, Math.min(W - 640 / z, cF.x)), ty = Math.max(360 / z, Math.min(H - 360 / z, GY - cF.y - 120));
       ctx.translate(640, 360); ctx.scale(z, z); ctx.translate(-(640 + (tx - 640) * ce), -(360 + (ty - 360) * ce));
     }
-    ctx.drawImage(bg, 0, 0);
+    ctx.drawImage(bg, -60, 0, W + 120, H);
     drawAmbient(now, dt, curMap);
     if (cF) drawCutBg(cF, cu, ce, now);
 
@@ -1776,7 +1807,8 @@
       const F = s.f[i], O = s.f[1 - i];
       let tp = targetPose(F, O, s.p);
       if (cF && i === abCut.i) { tp = lerpP(tp, PO.special_w, 0.65 * ce); tp.lean += Math.sin(now / 90) * 2 * ce; }
-      springPose(i, tp, dt, F.s === 'attack' ? 0.6 : F.s === 'hit' ? 0.65 : 0.22, F.s === 'attack' ? 1.15 : F.s === 'hit' ? 1.2 : 0.78);
+      const hurt = F.s === 'hit' || F.s === 'down' || F.s === 'ko';
+      springPose(i, tp, dt, F.s === 'attack' ? 0.6 : F.s === 'hit' ? 0.7 : hurt ? 0.42 : 0.22, F.s === 'attack' ? 1.15 : F.s === 'hit' ? 1.2 : hurt ? 1.0 : 0.78);
       const nm = lobby && lobby.players[i] ? lobby.players[i].name : (snaps.length ? '' : (i ? 'Gegner' : 'Du'));
       labLift[i] = Math.abs(F.x - O.x) < 180 && i !== (you >= 0 ? you : 0) ? 26 : 0;
       drawFighter(F, disp[i], i, i === you, nm, now);

@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8, BSF: 0.65, CS: 48 };
+  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8, BSF: 0.65, CS: 48, KDC: 2, KDH: 10 };
   const ATK = {
     punch: { su: 5, ac: 4, rc: 10, dmg: 6, rng: [10, 102], h: [110, 170], kb: 4, hs: 15, bs: 9, en: 7, lvl: 'high' },
     kick: { su: 8, ac: 5, rc: 15, dmg: 9, rng: [10, 130], h: [50, 125], kb: 7, hs: 19, bs: 11, en: 9, lvl: 'mid' },
@@ -79,7 +79,7 @@
   function newFighter(i, lo) {
     const [ch, wp] = cleanLoad(lo && lo[0], lo && lo[1]);
     return { i, ch, wp, x: i ? 840 : 440, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, hp: C.HP, en: 0, s: 'idle', st: 0, atk: '', hit: false, stun: 0, cr: false, dir: 0, back: false, inv: 0, combo: 0, wins: 0, hold: 0, buf: [], conn: false, chain: [],
-      cd: [0], bd: 0, ba: 0, bh: 0, bp: 0, ps: 0, hc: 0 };
+      cd: [0], bd: 0, ba: 0, bh: 0, bp: 0, ps: 0, hc: 0, hz: 0 };
   }
   function newGame() {
     return { phase: 'lobby', pt: 0, round: 1, timer: C.ROUND, tick: 0, hs: 0, cs: 0, lo: [[0, 0], [0, 0]], f: [newFighter(0), newFighter(1)], proj: [], ev: [], rw: -1, mw: -1, map: 0 };
@@ -183,9 +183,9 @@
     if (ctl) statusStep(G, F);
     const onG = F.y <= 0;
     const h = ctl ? F.hold : 0;
-    const L = (h & 1) && !(h & 2), R = (h & 2) && !(h & 1), U = h & 4, D = h & 8;
+    const L = (h & 1) && !(h & 2), R = (h & 2) && !(h & 1), U = h & 4, D = h & 8, B = h & 16;
     const back = F.f > 0 ? !!L : !!R, fwd = F.f > 0 ? !!R : !!L;
-    F.back = onG && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch' || F.s === 'bstun');
+    F.back = onG && !!B && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch' || F.s === 'bstun');
     F.thr = fwd && onG && O.y <= 0 && Math.abs(O.x - F.x) < 92;
     if (!ctl) F.buf.length = 0; else F.buf = F.buf.filter(p => G.tick - p.t <= 10);
     const CHD = CH[F.ch] || CH[0];
@@ -226,9 +226,11 @@
     }
 
     if (ctl && onG && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch')) {
-      const p = take(F, 'pkws1234lr');
+      if (B) for (let j = F.buf.length - 1; j >= 0; j--) if (F.buf[j].k === 'l' || F.buf[j].k === 'r') F.buf.splice(j, 1);
+      const p = take(F, B ? 'pkws1234' : 'pkws1234lr');
       if (!(p && start(G, F, p, D))) {
-        if (U) {
+        if (B) { const s = D ? 'crouch' : 'idle'; if (F.s !== s) { F.s = s; F.st = 0; } F.cr = !!D; F.dir = 0; }
+        else if (U) {
           let jd = fwd ? 1 : back ? -1 : 0;
           const wallBehind = F.f > 0 ? F.x < C.L + 60 : F.x > C.R - 60;
           if (!jd && wallBehind && Math.abs(O.x - F.x) < 160) jd = 1;
@@ -267,7 +269,8 @@
       if (F.y <= 0) {
         F.y = 0; F.vy = 0;
         if (F.s === 'jump' || F.s === 'hop') { F.s = 'land'; F.st = 0; }
-        else if (F.s === 'hit') { F.s = 'down'; F.st = 20; }
+        else if (F.s === 'hit') { F.s = 'down'; F.st = 20; G.ev.push({ e: 'fall', x: Math.round(F.x), i: F.i }); }
+        else if (F.s === 'down' || F.s === 'ko') G.ev.push({ e: 'fall', x: Math.round(F.x), i: F.i });
       }
     }
     if (F.x < C.L) F.x = C.L;
@@ -275,7 +278,7 @@
   }
 
   function canBlock(O, lvl, dir) {
-    if (O.y > 0 || (dir && O.f !== -dir)) return false;
+    if (!O.back || O.y > 0 || (dir && O.f !== -dir)) return false;
     if (!(O.s === 'idle' || O.s === 'walk' || O.s === 'crouch' || O.s === 'bstun')) return false;
     if (lvl === 'low') return O.cr;
     if (lvl === 'air' || lvl === 'high') return !O.cr;
@@ -307,12 +310,13 @@
       O.hp -= d; O.en = Math.min(100, O.en + (A.en || 0) * 0.6); F.en = Math.min(100, F.en + (A.en || 0));
       O.bh = 0;
       if (F.bp > 0 && !isProj) O.ps = 150;
-      const air = O.y > 0;
-      if (A.kd || air) { O.s = 'down'; O.st = 0; O.vy = air ? 6 : 5; O.vx = dir * (A.kb + 2); O.cr = false; O.atk = ''; }
+      const air = O.y > 0, rel = (hy - O.y) / (O.cr ? C.CROUCH : C.STAND);
+      O.hz = A.lvl === 'low' || rel < 0.3 ? 3 : rel > 0.66 ? 1 : 2;
+      if (A.kd || air || O.combo >= C.KDC || (O.hz === 1 && A.dmg >= C.KDH)) { O.s = 'down'; O.st = 0; O.vy = air ? 6 : 5; O.vx = dir * (A.kb + 2); O.cr = false; O.atk = ''; }
       else if (O.ba > 0 || (O.s === 'attack' && ATK[O.atk] && ATK[O.atk].armor && O.st >= (ATK[O.atk].armorFrom || 11) && O.st < ATK[O.atk].su)) { O.vx = dir * A.kb * 0.4; }
       else { O.s = 'hit'; O.st = 0; O.stun = Math.max(8, (A.hs || 18) - O.combo * 3); O.vx = dir * A.kb; O.cr = false; O.atk = ''; }
       G.hs = A.dmg >= 12 ? 7 : 5;
-      G.ev.push({ e: 'hit', x: Math.round(O.x - dir * 20), y: Math.round(hy), d, i: O.i, c: O.combo, ps: F.bp > 0 && !isProj ? 1 : 0 });
+      G.ev.push({ e: 'hit', x: Math.round(O.x - dir * 20), y: Math.round(hy), d, i: O.i, c: O.combo, z: O.hz, ps: F.bp > 0 && !isProj ? 1 : 0 });
     }
     if (O.hp < 0) O.hp = 0;
     return true;
@@ -428,7 +432,7 @@
     return {
       t: 's', m: G.map, cs: G.cs || 0, p: G.phase, pt: G.pt, r: G.round, tm: G.timer, rw: G.rw, mw: G.mw,
       f: G.f.map(F => [r1(F.x), r1(F.y), F.f, F.s, F.st, F.hp, Math.floor(F.en), F.atk, F.cr ? 1 : 0, F.dir, F.back ? 1 : 0, F.wins, F.inv > 0 ? 1 : 0, F.combo,
-        F.ch, F.wp, F.cd.map(c => Math.ceil(c / 6)), (F.bd > 0 ? 1 : 0) | (F.ba > 0 ? 2 : 0) | (F.bh > 0 ? 4 : 0) | (F.bp > 0 ? 8 : 0) | (F.ps > 0 ? 16 : 0)]),
+        F.ch, F.wp, F.cd.map(c => Math.ceil(c / 6)), (F.bd > 0 ? 1 : 0) | (F.ba > 0 ? 2 : 0) | (F.bh > 0 ? 4 : 0) | (F.bp > 0 ? 8 : 0) | (F.ps > 0 ? 16 : 0), F.hz]),
       j: G.proj.map(P => [r1(P.x), P.vx > 0 ? 1 : -1, P.o, P.t])
     };
   }

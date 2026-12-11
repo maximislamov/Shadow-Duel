@@ -8,7 +8,7 @@
     weak: { react: 20, blockChance: 0.2, correctBlock: 0.35, aggression: 0.24, spacing: 60, mistake: 0.45, interval: 18, comboChance: 0, punishChance: 0.05, guard: 0, sweepChance: 0.14, antiAir: 0, jumpProj: 0, useSpecial: false, abilityChance: 0.12, counterChance: 0, smart: 0, evade: 0, throwChance: 0.1, read: 0, panic: 0.7, fidget: 0.65, safe: 0, maxString: 2, rest: 60 },
     medium: { react: 13, blockChance: 0.45, correctBlock: 0.65, aggression: 0.45, spacing: 35, mistake: 0.15, interval: 8, comboChance: 0.3, punishChance: 0.35, guard: 0.1, sweepChance: 0.15, antiAir: 0.65, jumpProj: 0.2, useSpecial: true, abilityChance: 0.25, counterChance: 0.1, smart: 0, evade: 0.05, throwChance: 0.28, read: 0.45, panic: 0.15, fidget: 0.12, safe: 0.1, maxString: 3, rest: 70 },
     strong: { react: 9, blockChance: 0.7, correctBlock: 0.85, aggression: 0.3, spacing: 15, mistake: 0.05, interval: 6, comboChance: 0.65, punishChance: 0.7, guard: 0.2, sweepChance: 0.25, antiAir: 0.85, jumpProj: 0.4, useSpecial: true, abilityChance: 0.45, counterChance: 0.3, smart: 0.3, evade: 0.05, throwChance: 0.42, read: 0.55, panic: 0.05, fidget: 0.03, safe: 0.75, maxString: 3, rest: 50 },
-    expert: { react: 6, blockChance: 0.9, correctBlock: 0.95, aggression: 0.3, spacing: 0, mistake: 0.02, interval: 5, comboChance: 0.95, punishChance: 1, guard: 0.1, sweepChance: 0.3, antiAir: 0.95, jumpProj: 0.5, useSpecial: true, abilityChance: 0.8, counterChance: 0.6, smart: 0.5, evade: 0.1, throwChance: 0.5, read: 0.7, panic: 0, fidget: 0, safe: 0.95, maxString: 3, rest: 40 }
+    expert: { react: 6, blockChance: 0.96, correctBlock: 0.95, aggression: 0.3, spacing: 0, mistake: 0.02, interval: 5, comboChance: 0.95, punishChance: 1, guard: 0.3, sweepChance: 0.3, antiAir: 0.95, jumpProj: 0.5, useSpecial: true, abilityChance: 0.8, counterChance: 0.6, smart: 0.5, evade: 0.1, throwChance: 0.5, read: 0.7, panic: 0, fidget: 0, safe: 0.95, maxString: 3, rest: 40 }
   };
 
   function mulberry32(seed) {
@@ -130,7 +130,7 @@
       }
       const correct = random() < p.correctBlock;
       const low = A.lvl === 'low' ? correct : A.lvl === 'high' || A.lvl === 'air' ? !correct : false;
-      blockHold = directionAway(F, O) | (low ? 8 : 0);
+      blockHold = 16 | (low ? 8 : 0);
       hold = blockHold;
       return { hold: blockHold, press: null };
     }
@@ -152,7 +152,7 @@
           hold = 4 | directionToward(F, G.f[1 - idx]);
         } else {
           if (F.y > 0) continue;
-          hold = directionAway(F, G.f[1 - idx]) | ((SIM.PJ[P.t] || SIM.PJ[0]).atk.lvl === 'low' ? 8 : 0);
+          hold = 16 | ((SIM.PJ[P.t] || SIM.PJ[0]).atk.lvl === 'low' ? 8 : 0);
         }
         return { hold, press: null };
       }
@@ -173,6 +173,7 @@
       if (resting && F.y <= 0 && !(r.hold & 4)) {
         const toward = directionToward(F, O), away = toward === 1 ? 2 : 1;
         const wall = away === 1 ? F.x < C.L + 90 : F.x > C.R - 90;
+        if (O.s === 'attack' && Math.abs(O.x - F.x) < 260) { hold = 16 | (r.hold & 8); return { hold, press: null }; }
         hold = (r.hold & 8) | (G.tick - restFrom < p.rest * 0.5 && Math.abs(O.x - F.x) < 220 && !wall ? away : 0);
         return { hold, press: null };
       }
@@ -214,7 +215,7 @@
         const OA = O.s === 'attack' && ATK[O.atk];
         if (O.s === 'walk' && O.dir > 0 && O.y <= 0 && F.y <= 0 && distance < 100 && (F.s === 'idle' || F.s === 'walk') && random() < p.safe * 0.15) { hold = 0; allow = true; return { hold, press: 'p' }; }
         if (OA && OA.rng && !OA.air && !OA.ub && O.st >= Math.ceil(p.react / 2) && O.st < OA.su && F.s !== 'attack' && F.y <= 0 && distance < 230 && random() < p.safe) {
-          hold = OA.lvl === 'low' && random() < p.correctBlock ? 8 : 0;
+          hold = 16 | (OA.lvl === 'low' && random() < p.correctBlock ? 8 : 0);
           return { hold, press: null };
         }
 
@@ -247,7 +248,7 @@
         if (antiAirRange && antiAirTarget === O) {
           if (antiAirBlock || distance >= 165 || O.y <= 45 || O.s !== 'attack' || O.atk !== 'akick') {
             if (!antiAirBlock && O.s === 'attack' && O.atk.indexOf('aslash') === 0) antiAirBlock = true;
-            hold = away;
+            hold = 16;
           } else {
             hold = 0;
             if (!antiAirPressSent) {
@@ -288,7 +289,7 @@
           antiAirTarget = O;
           antiAirBlock = distance >= 165 || random() < 0.8;
           antiAirPressSent = false;
-          if (antiAirBlock || O.y <= 45 || O.s !== 'attack' || O.atk !== 'akick') hold = away;
+          if (antiAirBlock || O.y <= 45 || O.s !== 'attack' || O.atk !== 'akick') hold = 16;
           else {
             hold = 0;
             antiAirPressSent = true; allow = true;
@@ -297,12 +298,12 @@
           return { hold, press: null };
         }
         if (antiAirRange) {
-          hold = away;
+          hold = 16;
           return { hold, press: null };
         }
 
         if (O.s !== 'attack' && distance <= 150 && F.y <= 0 && random() < p.guard) {
-          hold = away | (random() < 0.3 ? 8 : 0);
+          hold = 16 | (random() < 0.3 ? 8 : 0);
           return { hold, press: null };
         }
 

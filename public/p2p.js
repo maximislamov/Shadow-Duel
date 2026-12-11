@@ -64,7 +64,7 @@
           const F = room.G.f[1];
           let r;
           try { r = activeBot.think(room.G, 1); } catch {}
-          const hold = r && Number.isInteger(r.hold) && r.hold >= 0 && r.hold <= 15 ? r.hold : 0;
+          const hold = r && Number.isInteger(r.hold) && r.hold >= 0 && r.hold <= 31 ? r.hold : 0;
           const press = r && (r.press === null || (typeof r.press === 'string' && r.press.length === 1 && SIM.KEYS.includes(r.press))) ? r.press : null;
           F.hold = hold;
           if (press && F.buf.length < 6) F.buf.push({ k: press, t: room.G.tick });
@@ -230,7 +230,7 @@
         case 'in':
           if (typeof m.h !== 'number' || !Number.isFinite(m.h)) return;
           p.lastIn = Date.now();
-          room.G.f[idx].hold = (m.h | 0) & 15;
+          room.G.f[idx].hold = (m.h | 0) & 31;
           break;
         case 'pr': {
           if (room.paused || typeof m.k !== 'string' || SIM.KEYS.indexOf(m.k) < 0 || m.k.length !== 1) return;
@@ -502,7 +502,7 @@
           }
           break;
         case 'in':
-          if (!room.manualPaused && typeof m.h === 'number' && Number.isFinite(m.h)) room.G.f[0].hold = (m.h | 0) & 15;
+          if (!room.manualPaused && typeof m.h === 'number' && Number.isFinite(m.h)) room.G.f[0].hold = (m.h | 0) & 31;
           break;
         case 'load':
           if (Array.isArray(m.lo) && (room.G.phase === 'lobby' || room.G.phase === 'matchEnd')) { SIM.setLoadout(room.G, 0, m.lo[0], m.lo[1]); sendLobby(); }

@@ -176,7 +176,7 @@ function handle(ws, m) {
       if (!r) return;
       ws.lastIn = Date.now();
       if (typeof m.h !== 'number' || !Number.isFinite(m.h)) return;
-      r.G.f[ws.idx].hold = (m.h | 0) & 15;
+      r.G.f[ws.idx].hold = (m.h | 0) & 31;
       break;
     case 'pr': {
       if (!r || r.paused || typeof m.k !== 'string' || SIM.KEYS.indexOf(m.k) < 0 || m.k.length !== 1) return;

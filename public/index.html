@@ -50,13 +50,14 @@
     <button id="btnReady" class="primary">Bereit!</button>
     <div id="lobbyInfo" class="sub"></div>
     <button id="btnLeave" class="secondary">Lobby verlassen</button>
-    <div class="controls touchHelp"><b>Touch:</b> Joystick links: laufen, nach unten = ducken. Im Stand und beim Laufen blockst du automatisch, geduckt auch tiefe Angriffe. Rechts: Sprung, Faust, Tritt, Waffe und deine Spezial-Fähigkeit. Joystick nach vorne + Faust nah am Gegner = Wurf (nicht blockbar). Zweimal schnell nach links oder rechts = Ausweichsprung. Mit dem Sprung kommst du über den Gegner, auch aus der Ecke.</div>
+    <div class="controls touchHelp"><b>Touch:</b> Joystick links: laufen, nach unten = ducken. Block-Taste halten = blocken, zusammen mit Ducken auch tiefe Angriffe. Rechts: Block, Sprung, Faust, Tritt, Waffe und deine Spezial-Fähigkeit. Joystick nach vorne + Faust nah am Gegner = Wurf (nicht blockbar). Zweimal schnell nach links oder rechts = Ausweichsprung. Mit dem Sprung kommst du über den Gegner, auch aus der Ecke.</div>
     <details class="controls keysHelp" open>
       <summary>Steuerung</summary>
       <table>
-        <tr><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></td><td>Laufen (im Stand und beim Laufen blockst du automatisch)</td></tr>
+        <tr><td><kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd></td><td>Laufen</td></tr>
+        <tr><td><kbd>E</kbd> / <kbd>Shift</kbd> (halten)</td><td>Blocken (mit Ducken auch tiefe Angriffe)</td></tr>
         <tr><td><kbd>W</kbd> / <kbd>↑</kbd> / <kbd>Leertaste</kbd></td><td>Springen</td></tr>
-        <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Ducken (blockt auch tiefe Angriffe)</td></tr>
+        <tr><td><kbd>S</kbd> / <kbd>↓</kbd></td><td>Ducken</td></tr>
         <tr><td><kbd>J</kbd></td><td>Faustschlag (hoch, kombinierbar)</td></tr>
         <tr><td>vorwärts + <kbd>J</kbd></td><td>Wurf nah am Gegner (nicht blockbar)</td></tr>
         <tr><td><kbd>K</kbd></td><td>Tritt (geduckt: Feger, im Sprung: Sprungtritt)</td></tr>
@@ -110,6 +111,7 @@
     <button data-k="w" class="tb a3">Waffe</button>
     <button data-k="1" class="tb ab ab1"><i></i><span></span></button>
     <button data-h="4" class="tb jb">Sprung</button>
+    <button data-h="16" class="tb bb">Block</button>
   </div>
 </div>
 <div id="toast"></div>

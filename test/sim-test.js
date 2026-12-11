@@ -4,12 +4,12 @@ function fight() { const G = S.newGame(); S.startMatch(G); while (G.phase !== 'f
 function run(G, n, fn) { const ev = {}; for (let i = 0; i < n; i++) { fn && fn(i); S.step(G); G.ev.forEach(e => ev[e.e] = (ev[e.e] || 0) + 1); G.ev = []; } return ev; }
 // 1) spam slash midscreen, defender holds back from first hit
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; let first = false, hits = 0;
-  run(G, 600, i => { if (i % 6 === 0) a.buf.push({ k: 'w', t: G.tick }); if (b.hp < 100) first = true; b.hold = first ? 2 : 0; });
+  run(G, 600, i => { if (i % 6 === 0) a.buf.push({ k: 'w', t: G.tick }); if (b.hp < 100) first = true; b.hold = first ? 16 : 0; });
   ok(b.hp > 40, `slash spam w/ block after 1st hit: hpB=${b.hp}`); }
 // 2) corner punch spam vs holding block -> gaps exist & no chip KO
 { const G = fight(), a = G.f[0], b = G.f[1]; b.x = 1210; a.x = 1130;
   let gaps = 0, wasStun = false;
-  run(G, 900, i => { if (i % 3 === 0) a.buf.push({ k: 'p', t: G.tick }); b.hold = 2; const st = b.s === 'bstun'; if (wasStun && !st) gaps++; wasStun = st; });
+  run(G, 900, i => { if (i % 3 === 0) a.buf.push({ k: 'p', t: G.tick }); b.hold = 16; const st = b.s === 'bstun'; if (wasStun && !st) gaps++; wasStun = st; });
   ok(b.hp >= 1 && G.phase === 'fight', `corner blockstring no chip KO: hpB=${b.hp}`); ok(gaps > 3, `blockstring has gaps: ${gaps}`); }
 // 3) corner punch spam no block -> limited combo
 { const G = fight(), a = G.f[0], b = G.f[1]; b.x = 1210; a.x = 1130; let maxC = 0;
@@ -51,7 +51,7 @@ for (const k of ['1', '2', '3', '4']) { const G = fight(), a = G.f[0]; a.ch = 2;
 // Shadow step: defender can block in the new direction, corner landing faces opponent
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 500; b.x = 700; a.ch = 0; a.en = 100;
   a.buf.push({ k: '1', t: G.tick }); const hp0 = b.hp;
-  run(G, 30 + S.C.CS, () => { b.hold = a.x > b.x ? 1 : 2; });
+  run(G, 30 + S.C.CS, () => { b.hold = 16; });
   ok(a.x > b.x && hp0 - b.hp <= 3, `shadow step blockable from new side: hpLoss=${hp0 - b.hp}`); }
 for (const [bx, ax, slot] of [[1210, 1000, 0], [70, 300, 0], [1210, 1000, 1], [70, 300, 1]]) {
   const G = fight(), a = G.f[slot], b = G.f[1 - slot]; a.x = ax; b.x = bx; a.ch = 0; a.en = 100;
@@ -65,17 +65,21 @@ for (const [bx, ax, slot] of [[1210, 1000, 0], [70, 300, 0], [1210, 1000, 1], [7
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 660; run(G, 30, () => { b.hold = 1; a.hold = 1; });
   ok(a.x < b.x, `walking back keeps sides: a=${a.x | 0} b=${b.x | 0}`); }
 // Auto-block: standing/walking blocks, attacking/jumping does not, crouch needed for lows, throw ignores block
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); const ev = run(G, 30, () => { b.hold = 16; });
+  ok(ev.blk && b.hp >= 98, `defender holding block blocks kick: hp=${b.hp}`); }
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); const ev = run(G, 30);
-  ok(ev.blk && b.hp >= 98, `idle defender auto-blocks kick: hp=${b.hp}`); }
+  ok(ev.hit && b.hp < 95, `idle defender without block gets hit: hp=${b.hp}`); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 680; const x0 = a.x; run(G, 20, () => { a.hold = 2 | 16 | 4; });
+  ok(a.x === x0 && a.y === 0 && a.back, `holding block stops walking and jumping: x=${a.x} y=${a.y}`); }
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); const ev = run(G, 30, () => { b.hold = 1; });
-  ok(ev.blk && b.hp >= 98, `walking-forward defender auto-blocks: hp=${b.hp}`); }
-{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); b.buf.push({ k: 'w', t: G.tick }); const ev = run(G, 30);
+  ok(ev.hit && b.hp < 95, `walking defender does not auto-block: hp=${b.hp}`); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); b.buf.push({ k: 'w', t: G.tick }); const ev = run(G, 30, () => { b.hold = 16; });
   ok(ev.hit && b.hp < 95, `attacking defender gets hit: hp=${b.hp}`); }
-{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 660; a.buf.push({ k: 'k', t: G.tick }); run(G, 30, i => { a.hold = 8; });
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 660; a.buf.push({ k: 'k', t: G.tick }); run(G, 30, i => { a.hold = 8; b.hold = 16; });
   ok(b.hp < 95, `standing defender cannot block sweep: hp=${b.hp}`); }
-{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 660; a.buf.push({ k: 'k', t: G.tick }); run(G, 30, i => { a.hold = 8; b.hold = 8; });
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 660; a.buf.push({ k: 'k', t: G.tick }); run(G, 30, i => { a.hold = 8; b.hold = 8 | 16; });
   ok(b.hp >= 98, `crouching defender blocks sweep: hp=${b.hp}`); }
-{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 670; run(G, 30, i => { a.hold = 2; if (i === 2) a.buf.push({ k: 'p', t: G.tick }); if (i > 3) a.hold = 0; });
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 600; b.x = 670; run(G, 30, i => { a.hold = 2; b.hold = 16; if (i === 2) a.buf.push({ k: 'p', t: G.tick }); if (i > 3) a.hold = 0; });
   ok(b.hp < 92 && b.s === 'down', `throw beats auto-block: hp=${b.hp} s=${b.s}`); }
 // Corner escape: neutral jump with back to wall goes over the opponent
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 70; b.x = 118; run(G, 60, i => { a.hold = i < 2 ? 4 : 0; });
