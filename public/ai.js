@@ -38,10 +38,17 @@
     function weaponReach(F) { const A = ATK['slash' + (F.wp || 0)]; return A ? A.rng[1] : 160; }
     function abilityReady(F, i) { const ab = CH[F.ch || 0].ab[i]; return ab && F.cd && F.cd[i] === 0 && F.en >= ab.cost ? ab : null; }
 
+    function lowPress(F) {
+      const abs = CH[F.ch || 0].ab;
+      for (let i = 0; i < abs.length; i++) if (ATK[abs[i].atk].lvl === 'low' && !ATK[abs[i].atk].act && abilityReady(F, i)) return String(i + 1);
+      const W = ATK['slash' + (F.wp || 0)];
+      return W && W.lvl === 'low' ? 'w' : 'k';
+    }
+
     function chooseAbility(F, O, distance, cornered) {
       if (F.y > 0 || !F.cd || F.s === 'attack') return null;
       const smart = random() < p.smart;
-      const order = CH[F.ch || 0].ab.map((_, i) => i);
+      const order = [3, 0, 1, 2].filter(i => CH[F.ch || 0].ab[i]);
       for (const i of order) {
         const ab = abilityReady(F, i);
         if (!ab) continue;
@@ -56,9 +63,11 @@
         }
         else if (A.act === 'smoke') use = cornered || (distance < 110 && O.s === 'attack');
         else if (A.ctr) use = false;
-        else if (A.roll) use = cornered && distance < 120;
+        else if (A.roll && !A.rng) use = cornered && distance < 120;
+        else if (A.roll) use = (cornered && distance < 120) || (distance > 60 && distance < 150 && O.s === 'attack');
+        else if (A.lvl === 'high' && A.h && A.h[1] > 220) use = O.y > 40 && distance < 150;
         else if (A.leap) use = distance > 170 && distance < 300 && O.y <= 0;
-        else if (A.rng) use = distance <= A.rng[1] + (A.lunge || 0) * A.su - 10 && O.s !== 'down' && O.s !== 'ko' && (!smart || !(O.back || O.s === 'bstun'));
+        else if (A.rng) use = (A.lvl !== 'low' || standingBlocker(O) || random() < 0.4) && distance <= A.rng[1] + (A.lunge || 0) * A.su - 10 && O.s !== 'down' && O.s !== 'ko' && (!smart || !(O.back || O.s === 'bstun'));
         if (use) return String(i + 1);
       }
       return null;
@@ -70,7 +79,7 @@
       const toward = directionToward(F, O);
       if (F.y <= 0 && O.y <= 0 && O.back && O.s !== 'bstun' && random() < p.read) {
         if (distance < 86 && random() < p.throwChance * 2) return { press: 'p', hold: toward };
-        if (!O.cr && distance <= 125) return { press: 'k', hold: 8 };
+        if (!O.cr && distance <= 125) { const lp = lowPress(F); if (lp !== 'k') return { press: lp, hold: lp === 'w' ? 0 : 0 }; }
         if (O.cr) return distance > 150 && distance < 260 && random() < 0.5 ? { press: null, hold: 4 | toward } : { press: null, hold: toward };
         if (distance < 220) return { press: null, hold: toward };
       }
@@ -79,16 +88,16 @@
       else if (O.y > 45) press = distance < 170 ? 'k' : null;
       else if (distance > 135) press = distance <= reach + 28 ? 'w' : null;
       else if (distance > 102) press = random() < 0.62 ? 'k' : 'w';
-      else if (distance > 65) press = random() < 0.63 ? 'p' : 'k';
+      else if (distance > 65) press = random() < 0.7 ? 'k' : 'w';
       else if (O.cr && random() < 0.45) press = 'k';
-      else press = random() < 0.72 ? 'p' : 'k';
+      else press = random() < 0.6 ? 'k' : 'w';
 
       if (F.y <= 0 && O.y <= 0 && distance <= 125 && random() < p.sweepChance * (standingBlocker(O) ? 2 : 1)) {
-        return { press: 'k', hold: 8 };
+        const lp = lowPress(F); if (lp !== 'k') return { press: lp, hold: 0 };
       }
       if (press === 'w' && distance <= 135 && O.s !== 'attack' && O.s !== 'hit' && O.s !== 'down' && F.y <= 0 && O.y <= 0) {
         const A = ATK['slash' + (F.wp || 0)];
-        if (A && A.su > 8 && random() < p.safe) press = distance <= 102 ? 'p' : 'k';
+        if (A && A.su > 8 && random() < p.safe) press = 'k';
       }
       return press ? { press, hold: 0 } : null;
     }
@@ -125,7 +134,7 @@
       if (random() >= p.blockChance) {
         blockHold = null;
         hold = 0;
-        if (random() < p.panic) return { hold: 0, press: random() < 0.5 ? 'p' : 'k' };
+        if (random() < p.panic) return { hold: 0, press: random() < 0.5 ? 'w' : 'k' };
         return null;
       }
       const correct = random() < p.correctBlock;
@@ -213,7 +222,7 @@
         const projectile = reactToProjectile(G, F, idx);
         if (projectile) return projectile;
         const OA = O.s === 'attack' && ATK[O.atk];
-        if (O.s === 'walk' && O.dir > 0 && O.y <= 0 && F.y <= 0 && distance < 100 && (F.s === 'idle' || F.s === 'walk') && random() < p.safe * 0.15) { hold = 0; allow = true; return { hold, press: 'p' }; }
+        if (O.s === 'walk' && O.dir > 0 && O.y <= 0 && F.y <= 0 && distance < 100 && (F.s === 'idle' || F.s === 'walk') && random() < p.safe * 0.15) { hold = 0; allow = true; return { hold, press: 'k' }; }
         if (OA && OA.rng && !OA.air && !OA.ub && O.st >= Math.ceil(p.react / 2) && O.st < OA.su && F.s !== 'attack' && F.y <= 0 && distance < 230 && random() < p.safe) {
           hold = 16 | (OA.lvl === 'low' && random() < p.correctBlock ? 8 : 0);
           return { hold, press: null };
@@ -232,7 +241,7 @@
               if (A && A.rng && !A.air && distance <= A.rng[1] + (A.lunge || 0) * A.su - 10) { hold = 0; allow = true; return { hold, press: String(i + 1) }; }
             }
           }
-          const attack = distance <= 130 ? { press: distance <= 102 ? 'p' : 'k', hold: 0 } : attackFor(F, O, distance) || { press: distance > 135 ? 'w' : 'k', hold: 0 };
+          const attack = distance <= 130 ? { press: 'k', hold: 0 } : attackFor(F, O, distance) || { press: distance > 135 ? 'w' : 'k', hold: 0 };
           hold = attack.hold; allow = true;
           return { hold: attack.hold, press: attack.press };
         }
@@ -240,7 +249,7 @@
         if (O.s === 'land' && O.st <= 2 && distance <= 158 && random() < p.punishChance &&
           (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch')) {
           hold = 0; allow = true;
-          return { hold, press: distance <= 102 ? 'p' : 'k' };
+          return { hold, press: 'k' };
         }
 
         const toward = directionToward(F, O), away = toward === 1 ? 2 : 1;
@@ -262,7 +271,7 @@
         if (F.s === 'attack' && F.conn && O.s !== 'down' && O.s !== 'ko' &&
           F.st >= (ATK[F.atk] ? ATK[F.atk].su + ATK[F.atk].ac : Infinity) && F.chain.length < 2 && random() < p.comboChance) {
           const attack = attackFor(F, O, distance);
-          const nx = attack && (attack.press === 'p' ? 'punch' : attack.press === 'k' ? (attack.hold & 8 ? 'sweep' : 'kick') : (F.y > 0 ? 'aslash' : 'slash') + (F.wp || 0));
+          const nx = attack && (attack.press === 'k' ? 'kick' : /^[1-4]$/.test(attack.press) ? (CH[F.ch || 0].ab[+attack.press - 1] || {}).atk : (F.y > 0 ? 'aslash' : 'slash') + (F.wp || 0));
           if (attack && nx !== F.atk && F.chain.indexOf(nx) < 0) {
             hold = attack.hold;
             return { hold: attack.hold, press: attack.press };
@@ -303,7 +312,7 @@
         }
 
         if (O.s !== 'attack' && distance <= 150 && F.y <= 0 && random() < p.guard) {
-          if (distance < 128 && O.y <= 0) { hold = 0; allow = true; return { hold, press: distance <= 102 ? 'p' : 'k' }; }
+          if (distance < 128 && O.y <= 0) { hold = 0; allow = true; return { hold, press: 'k' }; }
           hold = 16 | (random() < 0.3 ? 8 : 0);
           return { hold, press: null };
         }

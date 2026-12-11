@@ -205,7 +205,7 @@
         it.ab.forEach((ab, k) => {
           const li = document.createElement('li');
           li.innerHTML = `<b></b> <em></em><br><span></span>`;
-          li.querySelector('b').textContent = `Spezial: ${ab.n}`;
+          li.querySelector('b').textContent = `${ab.sup ? 'Super' : 'Fähigkeit ' + (k + 1)}: ${ab.n}`;
           li.querySelector('em').textContent = `${ab.cost} E · ${Math.round(ab.cd / 60)} s`;
           li.querySelector('span').textContent = ab.d;
           ul.appendChild(li);
@@ -445,7 +445,7 @@
   // ---------- input ----------
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
   const HOLD = { KeyE: 16, ShiftLeft: 16, ShiftRight: 16, Numpad0: 16, KeyA: 1, ArrowLeft: 1, KeyD: 2, ArrowRight: 2, KeyW: 4, ArrowUp: 4, Space: 4, KeyS: 8, ArrowDown: 8 };
-  const PRESS = { KeyJ: 'p', KeyK: 'k', KeyL: 'w', KeyU: '1', KeyI: '1', KeyO: '1', KeyP: '1', Digit1: '1', Digit2: '1', Digit3: '1', Digit4: '1', Numpad1: '1', Numpad2: '1', Numpad3: '1', Numpad4: '1' };
+  const PRESS = { KeyJ: 'k', KeyK: 'w', KeyL: 'w', KeyU: '1', KeyI: '2', KeyO: '3', KeyP: '4', Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Numpad1: '1', Numpad2: '2', Numpad3: '3', Numpad4: '4' };
   const DTAP = 260;
   let lastTap = { d: 0, t: 0 }, padTap = { h: 0, t: 0 };
   let sentHeld = -1;
@@ -878,6 +878,27 @@
     asn_poison_s: P({ head: 5, fA: 130, fE: 100, bA: 110, bE: 120, sw: 0 }),
     asn_blitz_w: P({ lean: 20, fA: 10, fE: 110, sw: 240, fL: 60, fK: -90, bL: -10, bK: -60 }),
     asn_blitz_s: P({ lean: 35, fA: 92, fE: 0, bA: -50, bE: 40, sw: 92, fL: 70, fK: -50, bL: -60, bK: -5 }),
+    kage_shur_w: P({ lean: -12, fA: -50, fE: 70, bA: 60, bE: 80, sw: 150 }),
+    kage_shur_s: P({ lean: 22, head: 4, fA: 100, fE: 0, bA: -35, bE: 70, fL: 36, fK: -25, bL: -36, bK: -5, sw: 150 }),
+    kage_sweep_w: P({ lean: 22, head: -12, fA: 45, fE: 90, bA: 25, bE: 110, fL: 85, fK: -120, bL: 15, bK: -125, sw: 130 }),
+    kage_sweep_s: P({ lean: 40, head: -12, fA: 70, fE: 50, bA: 10, bE: 90, fL: 92, fK: -2, bL: 30, bK: -145, sw: 110 }),
+    ronin_dash_w: P({ lean: 22, fA: 0, fE: 110, bA: 10, bE: 100, sw: 245, fL: 60, fK: -90, bL: -10, bK: -60 }),
+    ronin_dash_s: P({ lean: 34, head: 4, fA: 90, fE: 0, bA: -50, bE: 40, sw: 90, fL: 70, fK: -50, bL: -60, bK: -5 }),
+    ronin_cross_w: P({ lean: -16, head: -6, fA: 185, fE: 10, bA: 170, bE: 20, fL: 25, fK: -20, bL: -30, bK: -15, sw: 190 }),
+    ronin_cross_s: P({ lean: 40, head: 6, fA: 60, fE: 0, bA: 50, bE: 10, fL: 62, fK: -80, bL: -30, bK: -20, sw: 30 }),
+    monk_palm_w: P({ lean: -8, head: -4, fA: 20, fE: 140, bA: 15, bE: 140, fL: 30, fK: -35, bL: -28, bK: -20 }),
+    monk_palm_s: P({ lean: 24, head: 6, fA: 90, fE: 0, bA: 84, bE: 6, fL: 45, fK: -20, bL: -42, bK: -5, sw: 100 }),
+    monk_crane_w: P({ lean: 10, head: -6, fA: 150, fE: 30, bA: 140, bE: 30, fL: 70, fK: -120, bL: -10, bK: -20 }),
+    monk_crane_s: P({ lean: -30, head: -12, fA: 160, fE: 20, bA: 150, bE: 20, fL: 165, fK: -4, bL: -12, bK: -8 }),
+    monk_quake_w: P({ lean: -10, head: 5, fA: 175, fE: 5, bA: 165, bE: 10, fL: 80, fK: -100, bL: -10, bK: -20 }),
+    monk_quake_s: P({ lean: 42, head: -8, fA: 70, fE: 5, bA: 65, bE: 10, fL: 75, fK: -100, bL: -25, bK: -60 }),
+    monk_chi_w: P({ lean: -14, head: -4, fA: 40, fE: 130, bA: 45, bE: 130, fL: 45, fK: -60, bL: -35, bK: -40 }),
+    monk_chi_s: P({ lean: 20, head: 5, fA: 92, fE: 0, bA: 88, bE: 4, fL: 50, fK: -45, bL: -45, bK: -10, sw: 105 }),
+    asn_venom_w: P({ lean: -8, fA: -35, fE: 60, bA: 50, bE: 100, sw: 200 }),
+    asn_venom_s: P({ lean: 20, head: 4, fA: 95, fE: 0, bA: -30, bE: 80, fL: 38, fK: -28, bL: -32, bK: -5, sw: 95 }),
+    asn_flip_s: P({ lean: 32, fA: 92, fE: 0, bA: -50, bE: 40, sw: 92, fL: 70, fK: -50, bL: -60, bK: -5 }),
+    asn_storm_w: P({ lean: 24, fA: 5, fE: 110, sw: 245, fL: 62, fK: -95, bL: -12, bK: -60 }),
+    asn_storm_s: P({ lean: 38, head: 4, fA: 94, fE: 0, bA: -55, bE: 40, sw: 92, fL: 72, fK: -50, bL: -62, bK: -5 }),
     tuck: P({ lean: 40, head: -20, fA: 70, fE: 120, bA: 60, bE: 120, fL: 120, fK: -150, bL: 110, bK: -150, sw: 120 }),
     special_w: P({ lean: -10, fA: 30, fE: 130, bA: 30, bE: 130, sw: 160 }),
     special_s: P({ lean: 15, fA: 90, fE: 0, bA: 86, bE: 4, fL: 36, fK: -25, bL: -36, bK: -5, sw: 105 }),
@@ -901,9 +922,9 @@
   function atkPose(a, st) {
     const A = ATK[a];
     if (!A) return PO.idle;
-    const base = a === 'sweep' ? PO.crouch : A.air ? PO.jump : PO.idle;
-    if (a === 'asn_roll') return PO.tuck;
-    const Wp = PO[a + '_w'] || (a === 'sweep' ? PO.crouch : A.air ? base : PO.special_w), Sp = PO[a + '_s'] || PO.special_s;
+    const base = a === 'sweep' || A.crouch ? PO.crouch : A.air ? PO.jump : PO.idle;
+    if (a === 'asn_roll' || (a === 'asn_flip' && st < A.su - 2)) return PO.tuck;
+    const Wp = PO[a + '_w'] || (a === 'sweep' || A.crouch ? PO.crouch : A.air ? base : PO.special_w), Sp = PO[a + '_s'] || PO.special_s;
     if (st < A.su) {
       const u = st / A.su, w = ease(Math.min(1, u / 0.6)), p = u < 0.6 ? lerpP(base, Wp, w) : lerpP(Wp, Sp, bOut((u - 0.6) / 0.4));
       p.lean += u < 0.6 ? -6 * w : -6 + 14 * ease((u - 0.6) / 0.4); return p;
@@ -978,6 +999,7 @@
   }
   function fighterRot(F) {
     if (F.s === 'attack' && F.atk === 'asn_roll') return Math.min(1, F.st / 22) * Math.PI * 2 * F.f;
+    if (F.s === 'attack' && F.atk === 'asn_flip') return Math.min(1, F.st / 12) * Math.PI * 2 * F.f;
     if (F.s === 'hop') return Math.min(1, F.st / 21) * Math.PI * 2 * F.f * (F.dir < 0 ? -1 : 1);
     return 0;
   }
@@ -1076,8 +1098,8 @@
           else if (T.low) { ctx.beginPath(); ctx.arc(hip[0], hip[1], T.r, f > 0 ? -0.2 : Math.PI - 1.2, f > 0 ? 1.2 : Math.PI + 0.2); ctx.stroke(); }
           else for (let q = 0; q < (T.multi || 1); q++) { ctx.beginPath(); ctx.arc(sh[0], sh[1], T.r - q * 14, f > 0 ? -1.2 + q * 0.3 : Math.PI - 0.6 - q * 0.3, f > 0 ? 0.6 + q * 0.3 : Math.PI + 1.2 - q * 0.3); ctx.stroke(); }
         } else if (act && F.atk === 'kage_spin') { ctx.strokeStyle = 'rgba(200,160,255,.55)'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(hip[0], hip[1] - 30, 105, 0, 7); ctx.stroke(); }
-        else if (act && (F.atk === 'ronin_iaido' || F.atk === 'asn_blitz')) {
-          const c = F.atk === 'ronin_iaido' ? 'rgba(255,255,255,.75)' : 'rgba(150,255,160,.7)';
+        else if (act && /^(ronin_iaido|ronin_dash|asn_blitz|asn_storm|asn_venom)$/.test(F.atk)) {
+          const c = /^ronin/.test(F.atk) ? 'rgba(255,255,255,.75)' : 'rgba(150,255,160,.7)';
           line([sh[0] - f * 120, sh[1] + 6], [sh[0] + f * 150, sh[1] + 6], 3, c); line([sh[0] - f * 80, sh[1] + 18], [sh[0] + f * 110, sh[1] + 18], 1.5, c);
         }
       }
@@ -1135,8 +1157,8 @@
       if (F.s === 'attack') {
         const A = ATK[F.atk] || {}, a0 = (A.su || 0) - 3, a1 = (A.su || 0) + (A.ac || 0) + 3;
         if (F.st >= a0 && F.st < a1) {
-          const isW = /slash|iaido|blitz|shadow/.test(F.atk), isK = /kick|sweep|spin|dive/.test(F.atk);
-          const pnt = isW ? tipP : isK ? footF : /punch|ctr|chi/.test(F.atk) ? haF : null;
+          const isW = /slash|iaido|blitz|shadow|dash|cross|venom|storm|flip/.test(F.atk), isK = /kick|sweep|spin|dive|crane/.test(F.atk);
+          const pnt = isW ? tipP : isK ? footF : /punch|ctr|chi|palm/.test(F.atk) ? haF : null;
           if (pnt) {
             if (tr.length && (t - tr[tr.length - 1].t > 70 || tr.atk !== F.atk)) tr.length = 0;
             tr.atk = F.atk; tr.c = isW ? (fx & 8 ? '140,255,150' : WP_TR[wp]) : '255,236,214'; tr.w = isW ? (wp === 4 ? 18 : 12) : 9;
@@ -1226,7 +1248,7 @@
         const F = curS && curS.f[e.i];
         if (F && e.ab !== undefined) {
           const ab = (CH[F.ch] || CH[0]).ab[e.ab];
-          if (ab && !abCut) { sfx('ab'); abCut = { i: e.i, ch: F.ch || 0, n: ab.n, t: performance.now(), dur: C.CS * TICKMS }; shake = Math.max(shake, 8); }
+          if (ab && ab.sup && !abCut) { sfx('ab'); abCut = { i: e.i, ch: F.ch || 0, n: ab.n, t: performance.now(), dur: C.CS * TICKMS }; shake = Math.max(shake, 8); }
         }
         break;
       }
@@ -1272,7 +1294,7 @@
     const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, cols[0]); g.addColorStop(1, cols[1]);
     ctx.fillStyle = g; ctx.fillRect(flip ? x + w - fw : x, y, fw, h);
   }
-  const AB_KEYS = ['U / 1'];
+  const AB_KEYS = ['U / 1', 'I / 2', 'O / 3', 'P / 4'];
   function glyph(A, x, y) {
     ctx.beginPath();
     if (A.act === 'proj') { ctx.arc(x, y, 6, 0, 7); ctx.fill(); ctx.moveTo(x - 8, y); ctx.lineTo(x - 14, y); }
@@ -1368,6 +1390,13 @@
       for (let q = 0; q < 5; q++) { const x = p.x - p.d * q * 14; ctx.beginPath(); ctx.moveTo(x - 9, GY); ctx.lineTo(x + p.d * 4, GY - 42 + q * 7 + Math.sin(now / 50 + q) * 4); ctx.lineTo(x + 9, GY); ctx.fill(); }
       ctx.fillStyle = 'rgba(40,16,8,.9)';
       for (let q = 0; q < 4; q++) ctx.fillRect(p.x - p.d * q * 18 + Math.sin(now / 40 + q) * 6, GY - 10 - ((now / 6 + q * 13) % 30), 5, 5);
+    } else if (p.t === 4) {
+      ctx.save(); ctx.translate(p.x, y); ctx.rotate(now / 25 * p.d);
+      ctx.fillStyle = '#c9c4dc'; ctx.strokeStyle = '#2a2238'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let q = 0; q < 8; q++) { const r = q % 2 ? 4 : 13, a = q * Math.PI / 4; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); }
+      ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#2a2238'; ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, 7); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(180,140,255,.4)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x - p.d * 46, y); ctx.lineTo(p.x - p.d * 14, y); ctx.stroke();
     } else if (p.t === 3) {
       ctx.save(); ctx.translate(p.x, y); ctx.rotate(now / 30 * p.d);
       ctx.strokeStyle = '#d8dde8'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(12, 0); ctx.stroke();
@@ -1375,7 +1404,7 @@
       ctx.restore();
       ctx.strokeStyle = 'rgba(220,230,255,.35)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(p.x - p.d * 50, y); ctx.lineTo(p.x - p.d * 14, y); ctx.stroke();
     } else {
-      const chi = p.t === 2, r = chi ? 28 : 36;
+      const chi = p.t === 2 || p.t === 5, r = p.t === 5 ? 46 + Math.sin(now / 70) * 4 : chi ? 28 : 36;
       const g = ctx.createRadialGradient(p.x, y, 2, p.x, y, r);
       g.addColorStop(0, chi ? '#f2fbff' : '#f6e6ff'); g.addColorStop(0.3, chi ? '#4fc3ff' : '#9b3dff'); g.addColorStop(1, chi ? 'rgba(0,80,160,0)' : 'rgba(60,0,120,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, y, r, 0, 7); ctx.fill();
@@ -1766,8 +1795,9 @@
     curS = s;
     if (!s.cs) cutDone = false;
     if (!abCut && !cutDone && s.cs > 0 && s.p === 'fight') {
-      const ci = s.f.findIndex(F => F.s === 'attack' && (CH[F.ch] || CH[0]).ab[0].atk === F.atk);
-      if (ci >= 0) abCut = { i: ci, ch: s.f[ci].ch || 0, n: (CH[s.f[ci].ch] || CH[0]).ab[0].n, t: now - (C.CS - s.cs) * TICKMS, dur: C.CS * TICKMS };
+      const supOf = F => (CH[F.ch] || CH[0]).ab.find(a => a.sup);
+      const ci = s.f.findIndex(F => F.s === 'attack' && supOf(F).atk === F.atk);
+      if (ci >= 0) abCut = { i: ci, ch: s.f[ci].ch || 0, n: supOf(s.f[ci]).n, t: now - (C.CS - s.cs) * TICKMS, dur: C.CS * TICKMS };
     }
     const cu = cutU(now, dt), ce = cu >= 0 ? cutEnv(cu) : 0, cF = cu >= 0 && s.p === 'fight' && s.f[abCut.i] && s.f[abCut.i].s === 'attack' ? s.f[abCut.i] : null;
     curMap = cleanMap(s.m);

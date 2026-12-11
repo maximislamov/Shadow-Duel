@@ -106,7 +106,7 @@ function runMatch(drivers, seed, maxTicks = 60000) {
     S.step(G);
     for (const e of G.ev) {
       if (e.e === 'ko') { rounds++; if (e.why === 'ko') koRounds++; }
-      if (e.e === 'sw' && e.a === 'sweep') sweeps[e.i]++;
+      if (e.e === 'sw' && S.ATK[e.a] && S.ATK[e.a].lvl === 'low') sweeps[e.i]++;
     }
     G.ev.length = 0;
     tick++;

@@ -34,39 +34,53 @@
     { id: 'orb', v: 10.5, w: 26, h: [60, 120], y: 90, atk: { lvl: 'mid', kb: 9, bs: 14, en: 0, kd: true, dmg: 15 } },
     { id: 'wave', v: 8, w: 30, h: [0, 45], y: 18, atk: { lvl: 'low', kb: 8, bs: 14, en: 0, kd: true, dmg: 13 } },
     { id: 'chi', v: 12, w: 24, h: [60, 125], y: 92, atk: { lvl: 'mid', kb: 10, bs: 12, hs: 22, en: 0, dmg: 12 } },
-    { id: 'knife', v: 16, w: 14, h: [115, 150], y: 132, atk: { lvl: 'high', kb: 4, bs: 8, hs: 16, en: 0, dmg: 7 } }
+    { id: 'knife', v: 16, w: 14, h: [115, 150], y: 132, atk: { lvl: 'high', kb: 4, bs: 8, hs: 16, en: 0, dmg: 7 } },
+    { id: 'shur', v: 15, w: 14, h: [100, 140], y: 120, atk: { lvl: 'high', kb: 3, bs: 7, hs: 13, en: 0, dmg: 6 } },
+    { id: 'chiS', v: 12, w: 34, h: [40, 150], y: 92, atk: { lvl: 'mid', kb: 12, bs: 16, hs: 24, en: 0, dmg: 19, kd: true } }
   ];
   const PROJ = PJ[0];
 
   // Abilities: k = kind; atk = attack state used while casting (see ATK entries below)
+  // Abilities 0-2 (U/I/O): own cooldowns, cheap. Ability 3 (P) = super: full cutscene, expensive.
   const CH = [
-    { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.08, desc: 'Schnell und vielseitig, +8 % Schaden.',
-      ab: [{ n: 'Schattenschritt', s: 'Schatten', d: 'Taucht hinter dem Gegner auf und schlägt sofort zu, wirft um.', cost: 45, cd: 720, atk: 'kage_shadow' }] },
-    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.4, back: 3.0, dmg: 1.12, desc: 'Schwere Hiebe, +12 % Schaden.',
-      ab: [{ n: 'Iaido', s: 'Iaido', d: 'Blitzschneller Sprint-Schnitt über die halbe Arena.', cost: 45, cd: 600, atk: 'ronin_iaido' }] },
-    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, def: 0.88, desc: 'Zäh: nimmt 12 % weniger Schaden. Stark auf Distanz.',
-      ab: [{ n: 'Chi-Welle', s: 'Chi', d: 'Schnelle Energiewelle, die Chi kostet.', cost: 40, cd: 480, atk: 'monk_chi' }] },
+    { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.12, desc: 'Schnell und vielseitig, +12 % Schaden.',
+      ab: [{ n: 'Shuriken', s: 'Shuriken', d: 'Schneller Wurfstern, wenig Schaden, hohe Reichweite.', cost: 8, cd: 150, atk: 'kage_shur' },
+        { n: 'Rauchsprung', s: 'Rauch', d: 'Verschwindet im Rauch, kurz unverwundbar, stößt den Gegner weg.', cost: 12, cd: 300, atk: 'kage_smoke' },
+        { n: 'Schattenfeger', s: 'Feger', d: 'Tiefer Schattentritt, wirft um. Nur geduckt blockbar.', cost: 15, cd: 360, atk: 'kage_sweep' },
+        { n: 'Schattenklon-Sturm', s: 'SUPER', d: 'Taucht hinter dem Gegner auf, Schattenklone schlagen mit zu.', cost: 60, cd: 900, atk: 'kage_shadow', sup: true }] },
+    { id: 'ronin', name: 'Ronin', role: 'Samurai', price: 150, walk: 4.4, back: 3.0, dmg: 1.15, desc: 'Schwere Hiebe, +15 % Schaden.',
+      ab: [{ n: 'Sturmschnitt', s: 'Sturm', d: 'Stürmt nach vorne und schneidet.', cost: 10, cd: 240, atk: 'ronin_dash' },
+        { n: 'Konterhaltung', s: 'Konter', d: 'Fängt einen Nahkampfangriff ab und kontert.', cost: 12, cd: 360, atk: 'ronin_ctr' },
+        { n: 'Kreuzhieb', s: 'Kreuz', d: 'Langsamer, schwerer Hieb, steckt einen Treffer weg und wirft um.', cost: 18, cd: 420, atk: 'ronin_cross' },
+        { n: 'Iaido', s: 'SUPER', d: 'Blitzschneller Sprint-Schnitt über die halbe Arena.', cost: 60, cd: 900, atk: 'ronin_iaido', sup: true }] },
+    { id: 'monk', name: 'Mönch', role: 'Chi-Meister', price: 250, walk: 4.2, back: 3.0, def: 0.84, desc: 'Zäh: nimmt 16 % weniger Schaden.',
+      ab: [{ n: 'Handflächenstoß', s: 'Stoß', d: 'Kurzer Stoß, schleudert den Gegner weit weg.', cost: 10, cd: 210, atk: 'monk_palm' },
+        { n: 'Kranich-Tritt', s: 'Kranich', d: 'Steigender Tritt, holt Springer aus der Luft.', cost: 12, cd: 300, atk: 'monk_crane' },
+        { n: 'Erdstampfer', s: 'Erde', d: 'Bodenwelle, nur geduckt blockbar.', cost: 15, cd: 360, atk: 'monk_quake' },
+        { n: 'Chi-Welle', s: 'SUPER', d: 'Riesige Energiewelle, wirft um.', cost: 55, cd: 900, atk: 'monk_chi', sup: true }] },
     { id: 'assassin', name: 'Assassine', role: 'Giftmischerin', price: 400, walk: 4.6, back: 3.3, desc: 'Schnell, flink und giftig.',
-      ab: [{ n: 'Giftklinge', s: 'Gift', d: '6 s lang vergiftet jeder Treffer den Gegner.', cost: 35, cd: 840, atk: 'asn_poison' }] }
+      ab: [{ n: 'Wurfmesser', s: 'Messer', d: 'Schnelles Messer auf Kopfhöhe.', cost: 8, cd: 150, atk: 'asn_knife' },
+        { n: 'Giftschnitt', s: 'Gift', d: 'Schneller Schnitt, vergiftet 4 s lang.', cost: 12, cd: 300, atk: 'asn_venom' },
+        { n: 'Salto-Dolch', s: 'Salto', d: 'Salto durch den Gegner, sticht beim Landen zu.', cost: 18, cd: 450, atk: 'asn_flip' },
+        { n: 'Giftsturm', s: 'SUPER', d: 'Rasender Ansturm, schwerer Treffer und starkes Gift.', cost: 55, cd: 900, atk: 'asn_storm', sup: true }] }
   ];
   Object.assign(ATK, {
-    kage_shadow: { su: 13, actAt: 10, ac: 6, rc: 23, act: 'tele', dmg: 11, rng: [0, 125], h: [30, 175], kb: 9, hs: 22, bs: 14, en: 6, lvl: 'mid', kd: true },
-    kage_orb: { su: 14, ac: 2, rc: 22, act: 'proj', pj: 0 },
-    kage_step: { su: 6, ac: 2, rc: 8, act: 'tele' },
-    kage_spin: { su: 9, ac: 9, rc: 16, dmg: 15, rng: [-45, 128], h: [40, 160], kb: 9, hs: 22, bs: 14, en: 6, lvl: 'mid', kd: true },
-    kage_smoke: { su: 4, ac: 6, rc: 16, dmg: 5, rng: [-70, 130], h: [0, 200], kb: 13, hs: 26, bs: 14, en: 4, lvl: 'mid', act: 'smoke' },
-    ronin_iaido: { su: 10, ac: 5, rc: 22, dmg: 15, rng: [10, 150], h: [60, 175], kb: 10, hs: 24, bs: 16, en: 6, lvl: 'mid', lunge: 9 },
-    ronin_roar: { su: 14, ac: 2, rc: 10, act: 'buff', b: 'bd', dur: 300 },
+    kage_shadow: { su: 13, actAt: 10, ac: 6, rc: 23, act: 'tele', dmg: 18, rng: [0, 125], h: [30, 175], kb: 10, hs: 24, bs: 16, en: 0, lvl: 'mid', kd: true },
+    kage_shur: { su: 8, ac: 2, rc: 14, act: 'proj', pj: 4 },
+    kage_smoke: { su: 4, ac: 6, rc: 16, dmg: 5, rng: [-70, 130], h: [0, 200], kb: 13, hs: 26, bs: 14, en: 3, lvl: 'mid', act: 'smoke' },
+    kage_sweep: { su: 9, ac: 6, rc: 18, dmg: 10, rng: [10, 150], h: [0, 45], kb: 6, hs: 0, bs: 12, en: 4, lvl: 'low', kd: true, crouch: true },
+    ronin_iaido: { su: 10, ac: 5, rc: 22, dmg: 20, rng: [10, 150], h: [60, 175], kb: 11, hs: 26, bs: 18, en: 0, lvl: 'mid', lunge: 9, kd: true },
+    ronin_dash: { su: 9, ac: 5, rc: 20, dmg: 10, rng: [10, 130], h: [60, 170], kb: 8, hs: 20, bs: 13, en: 4, lvl: 'mid', lunge: 7 },
     ronin_ctr: { su: 2, ac: 40, rc: 18, ctr: true },
-    ronin_wave: { su: 16, ac: 2, rc: 20, act: 'proj', pj: 1 },
-    monk_chi: { su: 12, ac: 2, rc: 20, act: 'proj', pj: 2 },
-    monk_heal: { su: 24, ac: 2, rc: 10, act: 'buff', b: 'bh', dur: 120 },
-    monk_dive: { su: 14, ac: 40, rc: 0, dmg: 13, rng: [0, 120], h: [-20, 110], kb: 8, hs: 20, bs: 12, en: 6, lvl: 'air', air: true, kd: true, leap: [12, 7] },
-    monk_iron: { su: 12, ac: 2, rc: 10, act: 'buff', b: 'ba', dur: 180 },
+    ronin_cross: { su: 16, ac: 6, rc: 24, dmg: 16, rng: [10, 165], h: [40, 190], kb: 12, hs: 26, bs: 16, en: 4, lvl: 'mid', kd: true, armor: 1, armorFrom: 6 },
+    monk_chi: { su: 12, ac: 2, rc: 20, act: 'proj', pj: 5 },
+    monk_palm: { su: 7, ac: 4, rc: 16, dmg: 8, rng: [10, 115], h: [90, 170], kb: 16, hs: 22, bs: 12, en: 4, lvl: 'mid', kd: true },
+    monk_crane: { su: 6, ac: 7, rc: 20, dmg: 10, rng: [0, 115], h: [90, 270], kb: 8, hs: 20, bs: 10, en: 4, lvl: 'high', kd: true },
+    monk_quake: { su: 16, ac: 2, rc: 20, act: 'proj', pj: 1 },
     asn_knife: { su: 8, ac: 2, rc: 16, act: 'proj', pj: 3 },
-    asn_poison: { su: 10, ac: 2, rc: 10, act: 'buff', b: 'bp', dur: 360 },
-    asn_roll: { su: 0, ac: 0, rc: 24, roll: 9, inv: 22, pass: true },
-    asn_blitz: { su: 9, ac: 5, rc: 20, dmg: 11, rng: [10, 120], h: [60, 165], kb: 8, hs: 22, bs: 14, en: 6, lvl: 'mid', lunge: 8 }
+    asn_venom: { su: 7, ac: 4, rc: 16, dmg: 6, rng: [10, 120], h: [70, 165], kb: 5, hs: 18, bs: 10, en: 4, lvl: 'mid', poison: 240 },
+    asn_flip: { su: 14, ac: 5, rc: 20, roll: 8, inv: 10, pass: true, dmg: 8, rng: [0, 110], h: [40, 170], kb: 9, hs: 22, bs: 12, en: 4, lvl: 'mid' },
+    asn_storm: { su: 10, ac: 6, rc: 22, dmg: 16, rng: [10, 140], h: [50, 175], kb: 10, hs: 24, bs: 16, en: 0, lvl: 'mid', lunge: 10, poison: 360, kd: true }
   });
   const CTR_HIT = { dmg: 12, lvl: 'mid', kb: 9, kd: true, en: 6 };
   const ABK = '1234';
@@ -79,7 +93,7 @@
   function newFighter(i, lo) {
     const [ch, wp] = cleanLoad(lo && lo[0], lo && lo[1]);
     return { i, ch, wp, x: i ? 840 : 440, y: 0, vx: 0, vy: 0, f: i ? -1 : 1, hp: C.HP, en: 0, s: 'idle', st: 0, atk: '', hit: false, stun: 0, cr: false, dir: 0, back: false, inv: 0, combo: 0, wins: 0, hold: 0, buf: [], conn: false, chain: [],
-      cd: [0], bd: 0, ba: 0, bh: 0, bp: 0, ps: 0, hc: 0, hz: 0 };
+      cd: [0, 0, 0, 0], bd: 0, ba: 0, bh: 0, bp: 0, ps: 0, hc: 0, hz: 0 };
   }
   function newGame() {
     return { phase: 'lobby', pt: 0, round: 1, timer: C.ROUND, tick: 0, hs: 0, cs: 0, lo: [[0, 0], [0, 0]], f: [newFighter(0), newFighter(1)], proj: [], ev: [], rw: -1, mw: -1, map: 0 };
@@ -111,11 +125,12 @@
     }
     return null;
   }
-  function normalFor(F, p, D) { return p === 'p' ? (F.thr && !D ? 'throw' : 'punch') : p === 'k' ? (D ? 'sweep' : 'kick') : 'slash' + F.wp; }
+  function normalFor(F, p, D) { return p === 'k' ? 'kick' : F.thr && !D ? 'throw' : 'slash' + F.wp; }
+  const abIndex = p => p === 's' ? 3 : ABK.indexOf(p);
   function begin(G, F, a, extra) {
     if (F.s === 'attack') F.chain.push(F.atk); else F.chain = [];
-    F.s = 'attack'; F.atk = a; F.st = 0; F.hit = false; F.conn = false; F.cr = a === 'sweep'; F.dir = 0;
-    const A = ATK[a];
+    F.s = 'attack'; F.atk = a; F.st = 0; F.hit = false; F.conn = false; F.dir = 0;
+    const A = ATK[a]; F.cr = !!A.crouch;
     if (A.leap) { F.vy = A.leap[0]; F.vx = F.f * A.leap[1]; }
     if (A.inv) F.inv = Math.max(F.inv, A.inv);
     G.ev.push(Object.assign({ e: 'sw', i: F.i, a }, extra || {}));
@@ -130,12 +145,12 @@
       G.ev.push({ e: 'hop', i: F.i, b: backHop ? 1 : 0 });
       return true;
     }
-    const ai = p === 's' || ABK.indexOf(p) >= 0 ? 0 : -1;
+    const ai = abIndex(p);
     if (ai >= 0) {
       const ab = CH[F.ch].ab[ai];
-      if (F.cd[ai] > 0 || F.en < ab.cost) return false;
+      if (!ab || F.cd[ai] > 0 || F.en < ab.cost) return false;
       F.en -= ab.cost; F.cd[ai] = ab.cd;
-      G.cs = C.CS; G.csi = F.i;
+      if (ab.sup) { G.cs = C.CS; G.csi = F.i; }
       return begin(G, F, ab.atk, { ab: ai });
     }
     return begin(G, F, normalFor(F, p, D));
@@ -211,12 +226,12 @@
         } else {
           if (A.act && F.st === (A.actAt || A.su)) doAct(G, F, O, A);
           if (F.st >= A.su + A.ac + A.rc) {
-            F.s = F.atk === 'sweep' && D ? 'crouch' : 'idle'; F.st = 0; F.atk = ''; F.cr = F.s === 'crouch';
+            F.s = A.crouch && D ? 'crouch' : 'idle'; F.st = 0; F.atk = ''; F.cr = F.s === 'crouch';
           } else if (F.conn && F.st >= A.su + A.ac && ctl && F.chain.length < 2) {
             const p = take(F, 'pkw1234');
             if (p) {
-              const ai = ABK.indexOf(p) >= 0 ? 0 : -1;
-              const nx = ai >= 0 ? CHD.ab[0].atk : normalFor(F, p, D);
+              const ai = abIndex(p);
+              const nx = ai >= 0 ? (CHD.ab[ai] || CHD.ab[0]).atk : normalFor(F, p, D);
               if (nx !== F.atk && F.chain.indexOf(nx) < 0) start(G, F, p, D);
             }
           }
@@ -257,8 +272,9 @@
       if (F.s === 'walk') F.vx = F.dir > 0 ? F.f * CHD.walk : -F.f * CHD.back;
       else if (F.s === 'attack') {
         const A = ATK[F.atk];
-        if (A.roll) F.vx = F.st < A.rc - 6 ? F.f * A.roll : 0;
+        if (A.roll) F.vx = (A.rng ? F.st < A.su : F.st < A.rc - 6) ? F.f * A.roll : 0;
         else if (!A.air) F.vx = (A.lunge && F.st < A.su) ? F.f * A.lunge : 0;
+        if (A.pass && A.rng && F.st >= A.su - 2 && F.st <= A.su && Math.abs(O.x - F.x) > 4) F.f = O.x > F.x ? 1 : -1;
       }
       else if (F.s === 'hit' || F.s === 'bstun' || F.s === 'down' || F.s === 'ko') { F.vx *= 0.82; if (Math.abs(F.vx) < 0.1) F.vx = 0; }
       else F.vx = 0;
@@ -310,13 +326,14 @@
       O.hp -= d; O.en = Math.min(100, O.en + (A.en || 0) * 0.6); F.en = Math.min(100, F.en + (A.en || 0));
       O.bh = 0;
       if (F.bp > 0 && !isProj) O.ps = 150;
+      if (A.poison) O.ps = Math.max(O.ps, A.poison);
       const air = O.y > 0, rel = (hy - O.y) / (O.cr ? C.CROUCH : C.STAND);
       O.hz = A.lvl === 'low' || rel < 0.3 ? 3 : rel > 0.66 ? 1 : 2;
       if (A.kd || air || O.combo >= C.KDC || (O.hz === 1 && A.dmg >= C.KDH)) { O.s = 'down'; O.st = 0; O.vy = air ? 6 : 5; O.vx = dir * (A.kb + 2); O.cr = false; O.atk = ''; }
       else if (O.ba > 0 || (O.s === 'attack' && ATK[O.atk] && ATK[O.atk].armor && O.st >= (ATK[O.atk].armorFrom || 11) && O.st < ATK[O.atk].su)) { O.vx = dir * A.kb * 0.4; }
       else { O.s = 'hit'; O.st = 0; O.stun = Math.max(8, (A.hs || 18) - O.combo * 3); O.vx = dir * A.kb; O.cr = false; O.atk = ''; }
       G.hs = A.dmg >= 12 ? 7 : 5;
-      G.ev.push({ e: 'hit', x: Math.round(O.x - dir * 20), y: Math.round(hy), d, i: O.i, c: O.combo, z: O.hz, ps: F.bp > 0 && !isProj ? 1 : 0 });
+      G.ev.push({ e: 'hit', x: Math.round(O.x - dir * 20), y: Math.round(hy), d, i: O.i, c: O.combo, z: O.hz, ps: (F.bp > 0 && !isProj) || A.poison ? 1 : 0 });
     }
     if (O.hp < 0) O.hp = 0;
     return true;
