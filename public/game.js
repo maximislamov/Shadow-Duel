@@ -444,7 +444,7 @@
 
   // ---------- input ----------
   const isTouch = ('ontouchstart' in window) || matchMedia('(pointer:coarse)').matches;
-  const HOLD = { KeyE: 16, ShiftLeft: 16, Numpad0: 16, KeyA: 1, ArrowLeft: 1, KeyD: 2, ArrowRight: 2, KeyW: 4, ArrowUp: 4, Space: 4, KeyS: 8, ArrowDown: 8 };
+  const HOLD = { KeyE: 16, ShiftLeft: 16, ShiftRight: 16, Numpad0: 16, KeyA: 1, ArrowLeft: 1, KeyD: 2, ArrowRight: 2, KeyW: 4, ArrowUp: 4, Space: 4, KeyS: 8, ArrowDown: 8 };
   const PRESS = { KeyJ: 'p', KeyK: 'k', KeyL: 'w', KeyU: '1', KeyI: '1', KeyO: '1', KeyP: '1', Digit1: '1', Digit2: '1', Digit3: '1', Digit4: '1', Numpad1: '1', Numpad2: '1', Numpad3: '1', Numpad4: '1' };
   const DTAP = 260;
   let lastTap = { d: 0, t: 0 }, padTap = { h: 0, t: 0 };
@@ -1718,7 +1718,7 @@
   function drawCutBg(F, u, e, now) {
     const col = CUT_COL[abCut.ch] || CUT_COL[0], cx = F.x, cy = GY - F.y - 110;
     ctx.save();
-    ctx.fillStyle = `rgba(0,0,0,${0.6 * e})`; ctx.fillRect(-20, -20, W + 40, H + 40);
+    ctx.fillStyle = `rgba(0,0,0,${0.6 * e})`; ctx.fillRect(-80, -80, W + 160, H + 160);
     ctx.globalAlpha = e; ctx.drawImage(cutGlow(abCut.ch), cx - 240, cy - 240); ctx.globalAlpha = 1;
     ctx.lineCap = 'round';
     ctx.strokeStyle = `rgba(${col},${0.32 * e})`; ctx.lineWidth = 4; ctx.beginPath();
