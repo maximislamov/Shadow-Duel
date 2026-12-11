@@ -44,7 +44,7 @@
   // Abilities 0-2 (U/I/O): own cooldowns, cheap. Ability 3 (P) = super: full cutscene, expensive.
   const CH = [
     { id: 'kage', name: 'Kage', role: 'Schatten-Ninja', price: 0, walk: 4.6, back: 3.2, dmg: 1.12, desc: 'Schnell und vielseitig, +12 % Schaden.',
-      ab: [{ n: 'Shuriken', s: 'Shuriken', d: 'Schneller Wurfstern, wenig Schaden, hohe Reichweite.', cost: 8, cd: 150, atk: 'kage_shur' },
+      ab: [{ n: 'Shuriken', s: 'Stern', d: 'Schneller Wurfstern, wenig Schaden, hohe Reichweite.', cost: 8, cd: 150, atk: 'kage_shur' },
         { n: 'Rauchsprung', s: 'Rauch', d: 'Verschwindet im Rauch, kurz unverwundbar, stößt den Gegner weg.', cost: 12, cd: 300, atk: 'kage_smoke' },
         { n: 'Schattenfeger', s: 'Feger', d: 'Tiefer Schattentritt, wirft um. Nur geduckt blockbar.', cost: 15, cd: 360, atk: 'kage_sweep' },
         { n: 'Schattenklon-Sturm', s: 'SUPER', d: 'Taucht hinter dem Gegner auf, Schattenklone schlagen mit zu.', cost: 60, cd: 900, atk: 'kage_shadow', sup: true }] },
@@ -302,7 +302,7 @@
   }
 
   function applyHit(G, F, O, A, dir, hy, isProj) {
-    if (!isProj && O.s === 'attack' && ATK[O.atk] && ATK[O.atk].ctr && O.st >= ATK[O.atk].su && O.st < ATK[O.atk].su + ATK[O.atk].ac && O.y <= 0) {
+    if (!isProj && !A.ub && O.s === 'attack' && ATK[O.atk] && ATK[O.atk].ctr && O.st >= ATK[O.atk].su && O.st < ATK[O.atk].su + ATK[O.atk].ac && O.y <= 0) {
       O.s = 'idle'; O.st = 0; O.atk = ''; O.inv = Math.max(O.inv, 10);
       G.ev.push({ e: 'ctr', x: Math.round((F.x + O.x) / 2), y: Math.round(hy), i: O.i });
       F.s = 'idle'; F.atk = ''; F.back = false; F.cr = false;
@@ -375,7 +375,8 @@
     for (let a = 0; a < G.proj.length; a++) for (let b = a + 1; b < G.proj.length; b++) {
       const A = G.proj[a], B = G.proj[b], TA = PJ[A.t] || PJ[0], TB = PJ[B.t] || PJ[0];
       if (!A.dead && !B.dead && A.o !== B.o && Math.abs(A.x - B.x) < TA.w + TB.w && TA.h[0] <= TB.h[1] && TB.h[0] <= TA.h[1]) {
-        A.dead = B.dead = true; G.ev.push({ e: 'clash', x: Math.round((A.x + B.x) / 2), y: Math.round((TA.y + TB.y) / 2) });
+        if ((A.t === 5) !== (B.t === 5)) (A.t === 5 ? B : A).dead = true; else A.dead = B.dead = true;
+        G.ev.push({ e: 'clash', x: Math.round((A.x + B.x) / 2), y: Math.round((TA.y + TB.y) / 2) });
       }
     }
     G.proj = G.proj.filter(p => !p.dead);

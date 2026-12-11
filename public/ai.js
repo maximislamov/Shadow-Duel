@@ -294,6 +294,10 @@
         }
         let attack = null;
 
+        if (antiAirRange && O.y > 40 && distance < 150 && random() < p.antiAir * 0.6) {
+          const abs = CH[F.ch || 0].ab;
+          for (let i = 0; i < 3; i++) { const A = abs[i] && ATK[abs[i].atk]; if (A && A.lvl === 'high' && A.h && A.h[1] > 220 && abilityReady(F, i)) { hold = 0; allow = true; return { hold, press: String(i + 1) }; } }
+        }
         if (antiAirRange && random() < p.antiAir) {
           antiAirTarget = O;
           antiAirBlock = distance >= 165 || random() < 0.8;

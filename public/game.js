@@ -1841,7 +1841,7 @@
       springPose(i, tp, dt, F.s === 'attack' ? 0.6 : F.s === 'hit' ? 0.7 : hurt ? 0.42 : 0.22, F.s === 'attack' ? 1.15 : F.s === 'hit' ? 1.2 : hurt ? 1.0 : 0.78);
       const nm = lobby && lobby.players[i] ? lobby.players[i].name : (snaps.length ? '' : (i ? 'Gegner' : 'Du'));
       labLift[i] = Math.abs(F.x - O.x) < 180 && i !== (you >= 0 ? you : 0) ? 26 : 0;
-      drawFighter(F, disp[i], i, i === you, nm, now);
+      drawFighter(F, disp[i], i, i === you, nm, now, !!cF);
       if (F.fx) statusParticles(F, dt);
     }
     // projectiles
