@@ -36,7 +36,7 @@
     { id: 'chi', v: 12, w: 24, h: [60, 125], y: 92, atk: { lvl: 'mid', kb: 10, bs: 12, hs: 22, en: 0, dmg: 12 } },
     { id: 'knife', v: 16, w: 14, h: [115, 150], y: 132, atk: { lvl: 'high', kb: 4, bs: 8, hs: 16, en: 0, dmg: 7 } },
     { id: 'shur', v: 15, w: 14, h: [100, 140], y: 120, atk: { lvl: 'high', kb: 3, bs: 7, hs: 13, en: 0, dmg: 6 } },
-    { id: 'chiS', v: 12, w: 34, h: [40, 150], y: 92, atk: { lvl: 'mid', kb: 12, bs: 16, hs: 24, en: 0, dmg: 19, kd: true } }
+    { id: 'chiS', v: 12, w: 34, h: [40, 150], y: 92, atk: { lvl: 'mid', kb: 12, bs: 16, hs: 24, en: 0, dmg: 19, kd: true, chip: 0.15 } }
   ];
   const PROJ = PJ[0];
 
@@ -65,11 +65,11 @@
         { n: 'Giftsturm', s: 'SUPER', d: 'Rasender Ansturm, schwerer Treffer und starkes Gift.', cost: 55, cd: 900, atk: 'asn_storm', sup: true }] }
   ];
   Object.assign(ATK, {
-    kage_shadow: { su: 13, actAt: 10, ac: 6, rc: 23, act: 'tele', dmg: 18, rng: [0, 125], h: [30, 175], kb: 10, hs: 24, bs: 16, en: 0, lvl: 'mid', kd: true },
+    kage_shadow: { su: 13, actAt: 10, ac: 6, rc: 23, act: 'tele', dmg: 18, rng: [0, 125], h: [30, 175], kb: 10, hs: 24, bs: 16, en: 0, lvl: 'mid', kd: true, chip: 0.15 },
     kage_shur: { su: 8, ac: 2, rc: 14, act: 'proj', pj: 4 },
     kage_smoke: { su: 4, ac: 6, rc: 16, dmg: 5, rng: [-70, 130], h: [0, 200], kb: 13, hs: 26, bs: 14, en: 3, lvl: 'mid', act: 'smoke' },
     kage_sweep: { su: 9, ac: 6, rc: 18, dmg: 10, rng: [10, 150], h: [0, 45], kb: 6, hs: 0, bs: 12, en: 4, lvl: 'low', kd: true, crouch: true },
-    ronin_iaido: { su: 10, ac: 5, rc: 22, dmg: 20, rng: [10, 150], h: [60, 175], kb: 11, hs: 26, bs: 18, en: 0, lvl: 'mid', lunge: 9, kd: true },
+    ronin_iaido: { su: 10, ac: 5, rc: 22, dmg: 20, rng: [10, 150], h: [60, 175], kb: 11, hs: 26, bs: 18, en: 0, lvl: 'mid', lunge: 9, kd: true, chip: 0.15 },
     ronin_dash: { su: 9, ac: 5, rc: 20, dmg: 10, rng: [10, 130], h: [60, 170], kb: 8, hs: 20, bs: 13, en: 4, lvl: 'mid', lunge: 7 },
     ronin_ctr: { su: 2, ac: 40, rc: 18, ctr: true },
     ronin_cross: { su: 16, ac: 6, rc: 24, dmg: 16, rng: [10, 165], h: [40, 190], kb: 12, hs: 26, bs: 16, en: 4, lvl: 'mid', kd: true, armor: 1, armorFrom: 6 },
@@ -80,7 +80,7 @@
     asn_knife: { su: 8, ac: 2, rc: 16, act: 'proj', pj: 3 },
     asn_venom: { su: 7, ac: 4, rc: 16, dmg: 6, rng: [10, 120], h: [70, 165], kb: 5, hs: 18, bs: 10, en: 4, lvl: 'mid', poison: 240 },
     asn_flip: { su: 14, ac: 5, rc: 20, roll: 8, inv: 10, pass: true, dmg: 8, rng: [0, 110], h: [40, 170], kb: 9, hs: 22, bs: 12, en: 4, lvl: 'mid' },
-    asn_storm: { su: 10, ac: 6, rc: 22, dmg: 16, rng: [10, 140], h: [50, 175], kb: 10, hs: 24, bs: 16, en: 0, lvl: 'mid', lunge: 10, poison: 360, kd: true }
+    asn_storm: { su: 10, ac: 6, rc: 22, dmg: 16, rng: [10, 140], h: [50, 175], kb: 10, hs: 24, bs: 16, en: 0, lvl: 'mid', lunge: 10, poison: 360, kd: true, chip: 0.15 }
   });
   const CTR_HIT = { dmg: 12, lvl: 'mid', kb: 9, kd: true, en: 6 };
   const ABK = '1234';
@@ -200,9 +200,9 @@
     const h = ctl ? F.hold : 0;
     const L = (h & 1) && !(h & 2), R = (h & 2) && !(h & 1), U = h & 4, D = h & 8, B = h & 16;
     const back = F.f > 0 ? !!L : !!R, fwd = F.f > 0 ? !!R : !!L;
-    F.back = onG && !!B && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch' || F.s === 'bstun');
     F.thr = fwd && onG && O.y <= 0 && Math.abs(O.x - F.x) < 92;
     if (!ctl) F.buf.length = 0; else F.buf = F.buf.filter(p => G.tick - p.t <= 10);
+    if (B && onG && BLK_S[F.s]) F.buf.length = 0;
     const CHD = CH[F.ch] || CH[0];
 
     switch (F.s) {
@@ -217,7 +217,7 @@
         if (onG && F.st >= 55) { F.s = 'idle'; F.st = 0; F.inv = 24; F.combo = 0; }
         break;
       case 'land':
-        if (F.st >= 5) { F.s = 'idle'; F.st = 0; }
+        if (F.st >= 5 || (ctl && B)) { F.s = 'idle'; F.st = 0; }
         break;
       case 'attack': {
         const A = ATK[F.atk];
@@ -291,13 +291,16 @@
     }
     if (F.x < C.L) F.x = C.L;
     if (F.x > C.R) F.x = C.R;
+    if (B && F.s === 'land' && F.y <= 0) { F.s = 'idle'; F.st = 0; }
+    F.back = F.y <= 0 && !!B && !!BLK_S[F.s];
   }
 
+  const BLK_S = { idle: 1, walk: 1, crouch: 1, bstun: 1 };
   function canBlock(O, lvl, dir) {
     if (!O.back || O.y > 0 || (dir && O.f !== -dir)) return false;
-    if (!(O.s === 'idle' || O.s === 'walk' || O.s === 'crouch' || O.s === 'bstun')) return false;
+    if (!BLK_S[O.s]) return false;
     if (lvl === 'low') return O.cr;
-    if (lvl === 'air' || lvl === 'high') return !O.cr;
+    if (lvl === 'air') return !O.cr;
     return true;
   }
 
@@ -310,7 +313,7 @@
       return false;
     }
     if (!A.ub && canBlock(O, A.lvl, dir)) {
-      const d = Math.max(1, Math.round(A.dmg * (A.chip || 0.15)));
+      const d = A.chip ? Math.max(1, Math.round(A.dmg * A.chip)) : 0;
       O.hp = Math.max(1, O.hp - d); O.s = 'bstun'; O.st = 0; O.stun = Math.round(A.bs * C.BSF); O.vx = dir * A.kb * 0.8;
       O.en = Math.min(100, O.en + 4); F.en = Math.min(100, F.en + 2);
       G.hs = 3; G.ev.push({ e: 'blk', x: Math.round(O.x - dir * 22), y: Math.round(hy), i: O.i });

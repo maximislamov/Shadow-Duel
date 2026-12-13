@@ -521,10 +521,12 @@
   pad.addEventListener('contextmenu', e => e.preventDefault());
   document.querySelectorAll('#touch .acts .tb').forEach(b => {
     const h = Number(b.dataset.h || 0), k = b.dataset.k;
-    const down = e => { if (touchInputPaused()) return; e.preventDefault(); unlockAudio(); b.classList.add('on'); if (h) { held |= h; sendHeld(); } else send({ t: 'pr', k }); };
-    const up = e => { e.preventDefault(); b.classList.remove('on'); if (h) { held &= ~h; sendHeld(); } };
+    let pid = null;
+    const down = e => { if (touchInputPaused()) return; e.preventDefault(); unlockAudio(); b.classList.add('on'); if (h) { pid = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch { } held |= h; sendHeld(); } else send({ t: 'pr', k }); };
+    const up = e => { if (h && pid !== null && e.pointerId !== pid) return; e.preventDefault(); b.classList.remove('on'); if (h) { pid = null; held &= ~h; sendHeld(); } };
     b.addEventListener('pointerdown', down);
-    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up);
+    b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
+    b.addEventListener(h ? 'lostpointercapture' : 'pointerleave', up);
     b.addEventListener('contextmenu', e => e.preventDefault());
   });
 

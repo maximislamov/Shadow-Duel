@@ -81,7 +81,15 @@ for (const [bx, ax, slot] of [[1210, 1000, 0], [70, 300, 0], [1210, 1000, 1], [7
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); const ev = run(G, 30, () => { b.hold = 1; });
   ok(ev.hit && b.hp < 95, `walking defender does not auto-block: hp=${b.hp}`); }
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); b.buf.push({ k: 'w', t: G.tick }); const ev = run(G, 30, () => { b.hold = 16; });
+  ok(!ev.hit && ev.blk && b.hp === 100, `holding block ignores attack presses and blocks: hp=${b.hp}`); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'k', t: G.tick }); b.buf.push({ k: 'w', t: G.tick }); const ev = run(G, 30, () => { b.hold = 0; });
   ok(ev.hit && b.hp < 95, `attacking defender gets hit: hp=${b.hp}`); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; b.s = 'land'; b.st = 0; a.buf.push({ k: 'k', t: G.tick }); const ev = run(G, 30, () => { b.hold = 16; });
+  ok(!ev.hit && ev.blk, 'block cancels landing recovery'); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 680; a.buf.push({ k: 'w', t: G.tick }); const ev = run(G, 40, () => { b.hold = 16; });
+  ok(ev.blk && b.hp === 100, `normal blocked hits cost no HP: hp=${b.hp}`); }
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.ch = 0; a.en = 100; a.x = 500; b.x = 700; a.buf.push({ k: '1', t: G.tick }); const ev = run(G, 80, () => { b.hold = 16 | 8; });
+  ok(ev.blk && !ev.hit, 'crouch block stops high projectiles'); }
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 660; a.en = 100; a.buf.push({ k: '3', t: G.tick }); run(G, 30, i => { b.hold = 16; });
   ok(b.hp < 95, `standing defender cannot block sweep: hp=${b.hp}`); }
 { const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 660; a.en = 100; a.buf.push({ k: '3', t: G.tick }); run(G, 30, i => { b.hold = 8 | 16; });

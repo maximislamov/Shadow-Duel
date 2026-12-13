@@ -174,6 +174,7 @@
       const resting = G.tick < restUntil;
       if (r.press && !allow && resting) r = { hold: r.hold, press: null };
       if (r.press) {
+        if (r.hold & 16) { hold = r.hold & ~16; r = { hold, press: r.press }; }
         if (G.tick - lastAtk > 75) streak = 0;
         streak++; lastAtk = G.tick;
         if (streak >= p.maxString) { streak = 0; restFrom = G.tick; restUntil = G.tick + p.rest; }
