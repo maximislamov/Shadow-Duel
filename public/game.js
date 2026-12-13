@@ -1267,7 +1267,7 @@
       case 'gb':
         sfx('clash'); shake = 12;
         pushP({ ring: true, x: e.x, y: GY - e.y, r: 14, l: 1 });
-        pushP({ text: 'DECKUNG GEBROCHEN!', x: e.x, y: GY - e.y - 80, l: 1.5, col: '#ffb070' });
+        pushP({ text: 'DECKUNG GEBROCHEN!', x: Math.max(150, Math.min(W - 150, e.x)), y: GY - e.y - 80, l: 1.5, col: '#ffb070' });
         break;
       case 'ctr':
         sfx('clash'); shake = 10;
