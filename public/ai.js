@@ -77,13 +77,14 @@
       let press;
       const reach = weaponReach(F);
       const toward = directionToward(F, O);
-      if (F.y <= 0 && O.y <= 0 && O.back && O.s !== 'bstun' && random() < p.read) {
-        if (distance < 86 && random() < p.throwChance * 2) return { press: 'p', hold: toward };
+      if (F.y <= 0 && O.y <= 0 && O.back && O.s !== 'bstun' && random() < Math.min(1, p.read + 0.3)) {
+        if (distance < 86 && random() < Math.min(0.9, p.throwChance * 2 + 0.2)) return { press: 'p', hold: toward };
         if (!O.cr && distance <= 125) { const lp = lowPress(F); if (lp !== 'k') return { press: lp, hold: lp === 'w' ? 0 : 0 }; }
         if (O.cr) return distance > 150 && distance < 260 && random() < 0.5 ? { press: null, hold: 4 | toward } : { press: null, hold: toward };
         if (distance < 220) return { press: null, hold: toward };
       }
       if (F.y <= 0 && O.y <= 0 && distance < 86 && O.back && O.s !== 'attack' && random() < p.throwChance) return { press: 'p', hold: toward };
+      if (F.y <= 0 && O.y <= 0 && O.back && distance >= 86 && distance < 200 && random() < p.safe) return { press: null, hold: toward };
       if (F.y > 0) press = distance > 140 ? 'w' : random() < 0.45 ? 'w' : 'k';
       else if (O.y > 45) press = distance < 170 ? 'k' : null;
       else if (distance > 135) press = distance <= reach + 28 ? 'w' : null;
@@ -173,6 +174,10 @@
       if (!r || G.phase !== 'fight' || G.cs > 0) return r;
       const resting = G.tick < restUntil;
       if (r.press && !allow && resting) r = { hold: r.hold, press: null };
+      if ((r.press === 'k' || r.press === 'w') && !allow && O.back && O.s !== 'bstun' && O.y <= 0 && F.y <= 0 && random() < p.safe * 0.8) {
+        const toward = directionToward(F, O);
+        r = Math.abs(O.x - F.x) < 86 ? { hold: toward, press: 'p' } : { hold: toward, press: null };
+      }
       if (r.press) {
         if (r.hold & 16) { hold = r.hold & ~16; r = { hold, press: r.press }; }
         if (G.tick - lastAtk > 75) streak = 0;
@@ -234,7 +239,7 @@
         }
         const attackData = O.s === 'attack' && ATK[O.atk];
         const recovering = !!(attackData && O.st >= attackData.su + attackData.ac);
-        const inPunishRange = recovering && O.st >= p.react && distance <= Math.max(170, (attackData.rng && attackData.rng[1] + 25) || 170);
+        const inPunishRange = recovering && O.st >= p.react && (random() > p.safe || attackData.su + attackData.ac + (attackData.rc || 0) - O.st > ATK.kick.su + 1) && distance <= Math.max(170, (attackData.rng && attackData.rng[1] + 25) || 170);
         if (inPunishRange && random() < p.punishChance && F.s !== 'attack') {
           if (random() < p.smart) {
             for (let i = 0; i < 4; i++) {

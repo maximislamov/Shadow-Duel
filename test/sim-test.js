@@ -116,3 +116,11 @@ ok(S.CH.every(c => c.ab[3].cd >= 900 && c.ab[3].cost >= 55 && c.ab.slice(0, 3).e
   b.buf.push({ k: 'k', t: G.tick }); for (let i = 0; i < 4; i++) S.step(G);
   a.buf.push({ k: '4', t: G.tick }); for (let i = 0; i < 6 && G.phase === 'fight'; i++) S.step(G);
   ok(!(G.cs > 0 && (G.phase !== 'fight' || a.s !== 'attack')), `no freeze for interrupted ability: cs=${G.cs} phase=${G.phase} s=${a.s}`); }
+// Guard breaks after GB_N blocked hits in a row
+{ const G = fight(), a = G.f[0], b = G.f[1]; let gb = 0;
+  for (let n = 0; n < S.C.GB_N && !gb; n++) { a.x = 560; b.x = 660; a.buf.push({ k: 'k', t: G.tick }); const ev = run(G, 30, () => { b.hold = 16; }); gb += ev.gb || 0; }
+  ok(gb === 1 && b.hp === 100, `guard break after ${S.C.GB_N} blocks: gb=${gb} hp=${b.hp}`); }
+// Buffered attack never cancels a held block on the first idle tick after recovery
+{ const G = fight(), a = G.f[0]; a.buf.push({ k: 'k', t: G.tick }); run(G, 25);
+  a.buf.push({ k: 'k', t: G.tick }); run(G, 6, () => { a.hold = 16; });
+  ok(a.s === 'idle' && a.back, `held block beats buffered attack after recovery: s=${a.s} back=${a.back}`); }

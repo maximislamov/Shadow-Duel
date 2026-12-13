@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8, BSF: 0.65, CS: 48, KDC: 2, KDH: 10 };
+  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8, BSF: 0.65, CS: 48, KDC: 2, KDH: 10, GB_N: 6, GB_WIN: 120, GB_STUN: 34 };
   const ATK = {
     punch: { su: 5, ac: 4, rc: 10, dmg: 6, rng: [10, 102], h: [110, 170], kb: 4, hs: 15, bs: 9, en: 7, lvl: 'high' },
     kick: { su: 8, ac: 5, rc: 15, dmg: 9, rng: [10, 130], h: [50, 125], kb: 7, hs: 19, bs: 11, en: 9, lvl: 'mid' },
@@ -241,8 +241,8 @@
     }
 
     if (ctl && onG && (F.s === 'idle' || F.s === 'walk' || F.s === 'crouch')) {
-      if (B) for (let j = F.buf.length - 1; j >= 0; j--) if (F.buf[j].k === 'l' || F.buf[j].k === 'r') F.buf.splice(j, 1);
-      const p = take(F, B ? 'pkws1234' : 'pkws1234lr');
+      if (B) F.buf.length = 0;
+      const p = B ? null : take(F, 'pkws1234lr');
       if (!(p && start(G, F, p, D))) {
         if (B) { const s = D ? 'crouch' : 'idle'; if (F.s !== s) { F.s = s; F.st = 0; } F.cr = !!D; F.dir = 0; }
         else if (U) {
@@ -317,6 +317,12 @@
       O.hp = Math.max(1, O.hp - d); O.s = 'bstun'; O.st = 0; O.stun = Math.round(A.bs * C.BSF); O.vx = dir * A.kb * 0.8;
       O.en = Math.min(100, O.en + 4); F.en = Math.min(100, F.en + 2);
       G.hs = 3; G.ev.push({ e: 'blk', x: Math.round(O.x - dir * 22), y: Math.round(hy), i: O.i });
+      if (G.tick - (O.gbt || 0) > C.GB_WIN) O.gb = 0;
+      O.gb = (O.gb || 0) + 1; O.gbt = G.tick;
+      if (O.gb >= C.GB_N) {
+        O.gb = 0; O.s = 'hit'; O.st = 0; O.stun = C.GB_STUN; O.back = false; O.cr = false; O.vx = dir * 3;
+        G.ev.push({ e: 'gb', x: Math.round(O.x), y: 150, i: O.i });
+      }
       return false;
     } else {
       if (O.s === 'hit' || O.s === 'down') O.combo++; else O.combo = 0;

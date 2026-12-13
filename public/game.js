@@ -514,6 +514,7 @@
   var resetTouchUI = () => {
     held = 0; padPid = null; padSet(0); knob.style.transform = ''; sendHeld();
     document.querySelectorAll('#touch .tb.on').forEach(b => b.classList.remove('on'));
+    document.querySelectorAll('#touch .tb').forEach(b => { b._pid = null; });
   };
   pad.addEventListener('pointerdown', e => { if (touchInputPaused() || padPid !== null) return; e.preventDefault(); unlockAudio(); padPid = e.pointerId; padFresh = true; try { pad.setPointerCapture(e.pointerId); } catch { } padPos(e); });
   pad.addEventListener('pointermove', e => { if (!touchInputPaused() && e.pointerId === padPid) padPos(e); });
@@ -521,9 +522,9 @@
   pad.addEventListener('contextmenu', e => e.preventDefault());
   document.querySelectorAll('#touch .acts .tb').forEach(b => {
     const h = Number(b.dataset.h || 0), k = b.dataset.k;
-    let pid = null;
-    const down = e => { if (touchInputPaused()) return; e.preventDefault(); unlockAudio(); b.classList.add('on'); if (h) { pid = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch { } held |= h; sendHeld(); } else send({ t: 'pr', k }); };
-    const up = e => { if (h && pid !== null && e.pointerId !== pid) return; e.preventDefault(); b.classList.remove('on'); if (h) { pid = null; held &= ~h; sendHeld(); } };
+    b._pid = null;
+    const down = e => { if (touchInputPaused()) return; e.preventDefault(); if (h && b._pid !== null) return; unlockAudio(); b.classList.add('on'); if (h) { b._pid = e.pointerId; try { b.setPointerCapture(e.pointerId); } catch { } held |= h; sendHeld(); } else send({ t: 'pr', k }); };
+    const up = e => { if (h && b._pid !== null && e.pointerId !== b._pid) return; e.preventDefault(); b.classList.remove('on'); if (h) { b._pid = null; held &= ~h; sendHeld(); } };
     b.addEventListener('pointerdown', down);
     b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up);
     b.addEventListener(h ? 'lostpointercapture' : 'pointerleave', up);
@@ -1262,6 +1263,11 @@
       case 'smoke':
         sfx('smoke');
         for (let k = 0; k < (e.big ? 22 : 12); k++) pushP({ smoke: true, x: e.x + (Math.random() - 0.5) * 50, y: GY - e.y + (Math.random() - 0.5) * 80, vx: (Math.random() - 0.5) * 2, vy: -Math.random() * 1.2, r: 12 + Math.random() * 14, l: 1 });
+        break;
+      case 'gb':
+        sfx('clash'); shake = 12;
+        pushP({ ring: true, x: e.x, y: GY - e.y, r: 14, l: 1 });
+        pushP({ text: 'DECKUNG GEBROCHEN!', x: e.x, y: GY - e.y - 80, l: 1.5, col: '#ffb070' });
         break;
       case 'ctr':
         sfx('clash'); shake = 10;
