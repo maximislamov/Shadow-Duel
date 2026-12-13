@@ -1,6 +1,6 @@
 (function (root) {
   'use strict';
-  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8, BSF: 0.65, CS: 48, KDC: 2, KDH: 10, GB_N: 6, GB_WIN: 120, GB_STUN: 34 };
+  const C = { L: 70, R: 1210, GRAV: 0.85, JUMP: 16, WALK: 4.4, BACK: 3.0, JX: 5.4, ROUND: 60 * 60, WINS: 2, MAX_ROUNDS: 7, HP: 100, CD: 150, RE: 180, STAND: 175, CROUCH: 105, GAP: 48, EN_REGEN: 0.05, HOP_VY: 9.5, HOP_VX: 7.5, HOP_CD: 50, HOP_INV: 8, BSF: 0.65, CS: 48, KDC: 2, KDH: 10, GB_N: 6, GB_WIN: 120, GB_STUN: 42 };
   const ATK = {
     punch: { su: 5, ac: 4, rc: 10, dmg: 6, rng: [10, 102], h: [110, 170], kb: 4, hs: 15, bs: 9, en: 7, lvl: 'high' },
     kick: { su: 8, ac: 5, rc: 15, dmg: 9, rng: [10, 130], h: [50, 125], kb: 7, hs: 19, bs: 11, en: 9, lvl: 'mid' },
@@ -227,6 +227,8 @@
           if (A.act && F.st === (A.actAt || A.su)) doAct(G, F, O, A);
           if (F.st >= A.su + A.ac + A.rc) {
             F.s = A.crouch && D ? 'crouch' : 'idle'; F.st = 0; F.atk = ''; F.cr = F.s === 'crouch';
+          } else if (B) {
+            F.buf.length = 0;
           } else if (F.conn && F.st >= A.su + A.ac && ctl && F.chain.length < 2) {
             const p = take(F, 'pkw1234');
             if (p) {

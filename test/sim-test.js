@@ -124,3 +124,7 @@ ok(S.CH.every(c => c.ab[3].cd >= 900 && c.ab[3].cost >= 55 && c.ab.slice(0, 3).e
 { const G = fight(), a = G.f[0]; a.buf.push({ k: 'k', t: G.tick }); run(G, 25);
   a.buf.push({ k: 'k', t: G.tick }); run(G, 6, () => { a.hold = 16; });
   ok(a.s === 'idle' && a.back, `held block beats buffered attack after recovery: s=${a.s} back=${a.back}`); }
+// Held block also stops combo-chaining out of a connected attack
+{ const G = fight(), a = G.f[0], b = G.f[1]; a.x = 560; b.x = 660; a.buf.push({ k: 'k', t: G.tick }); run(G, 16);
+  a.buf.push({ k: 'w', t: G.tick }); run(G, 30, () => { a.hold = 16; });
+  ok(a.s === 'idle' && a.back, `held block stops combo chain: s=${a.s} atk=${a.atk} back=${a.back}`); }
