@@ -1,0 +1,891 @@
+.risk-crash,
+.risk-mines {
+  width: 100%;
+  color: #fff;
+  position: relative;
+  isolation: isolate;
+}
+
+.risk-crash *,
+.risk-crash *::before,
+.risk-crash *::after,
+.risk-mines *,
+.risk-mines *::before,
+.risk-mines *::after {
+  box-sizing: border-box;
+}
+
+.risk-crash {
+  padding: 10px;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 0%, rgba(186, 255, 57, 0.12), transparent 30%),
+    radial-gradient(circle at 88% 12%, rgba(255, 116, 43, 0.18), transparent 32%),
+    linear-gradient(145deg, #2d2058 0%, #19152f 58%, #120e25 100%);
+  border: 1px solid rgba(190, 163, 255, 0.22);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.risk-crash::before {
+  content: "";
+  position: absolute;
+  inset: -40% -20%;
+  z-index: -1;
+  background: conic-gradient(from 90deg, transparent, rgba(186, 255, 57, 0.08), transparent, rgba(255, 116, 43, 0.1), transparent);
+  animation: risk-aurora 8s linear infinite;
+}
+
+.risk-crash-hud {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.risk-hud-card {
+  min-height: 57px;
+  padding: 9px 12px;
+  border-radius: 16px;
+  background: rgba(12, 9, 30, 0.68);
+  border: 1px solid rgba(190, 163, 255, 0.2);
+  box-shadow: inset 0 0 22px rgba(100, 65, 190, 0.16);
+  overflow: hidden;
+}
+
+.risk-hud-label,
+.risk-panel-label {
+  display: block;
+  color: #a99bd7;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.risk-multiplier,
+.risk-win,
+.risk-status {
+  display: block;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.risk-multiplier {
+  color: #baff39;
+  font-size: clamp(25px, 4.4vw, 38px);
+  line-height: 1;
+  text-shadow: 0 0 20px rgba(186, 255, 57, 0.52);
+}
+
+.risk-win,
+.risk-status {
+  color: #fff;
+  font-size: clamp(16px, 2.4vw, 22px);
+  line-height: 1.25;
+}
+
+.risk-hud-status .risk-status {
+  font-size: clamp(13px, 1.8vw, 17px);
+}
+
+.risk-stage {
+  position: relative;
+  height: 292px;
+  overflow: hidden;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 105%, rgba(255, 116, 43, 0.22), transparent 42%),
+    radial-gradient(circle at 72% 22%, rgba(112, 74, 255, 0.32), transparent 34%),
+    linear-gradient(180deg, #151030 0%, #211747 58%, #120e25 100%);
+  border: 1px solid rgba(190, 163, 255, 0.2);
+  box-shadow: inset 0 0 50px rgba(0, 0, 0, 0.34);
+}
+
+.risk-space,
+.risk-radar,
+.risk-curve-svg {
+  position: absolute;
+  inset: 0;
+}
+
+.risk-stars-a,
+.risk-stars-b {
+  opacity: 0.9;
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.95) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(186, 255, 57, 0.8) 0 1px, transparent 1.5px),
+    radial-gradient(circle, rgba(147, 117, 255, 0.9) 0 1.2px, transparent 1.8px);
+  background-size: 110px 95px, 170px 140px, 230px 170px;
+  background-position: 10px 12px, 80px 55px, 25px 90px;
+  animation: risk-stars-drift 18s linear infinite;
+}
+
+.risk-stars-b {
+  opacity: 0.35;
+  transform: scale(1.35);
+  animation-duration: 28s;
+  animation-direction: reverse;
+}
+
+.risk-radar {
+  opacity: 0.36;
+  background-image:
+    linear-gradient(rgba(190, 163, 255, 0.13) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(190, 163, 255, 0.13) 1px, transparent 1px),
+    radial-gradient(circle at 7% 88%, rgba(186, 255, 57, 0.18), transparent 22%);
+  background-size: 40px 40px, 40px 40px, 100% 100%;
+  mask-image: linear-gradient(to top, #000 35%, transparent 100%);
+}
+
+.risk-curve-svg {
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  overflow: visible;
+}
+
+.risk-curve-ghost,
+.risk-curve-live {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.risk-curve-ghost {
+  stroke: rgba(255, 255, 255, 0.13);
+  stroke-width: 2;
+  stroke-dasharray: 3 7;
+}
+
+.risk-curve-live {
+  stroke: #ff9b2f;
+  stroke-width: 5;
+  filter: drop-shadow(0 0 7px rgba(255, 116, 43, 0.85)) drop-shadow(0 0 16px rgba(186, 255, 57, 0.25));
+}
+
+.risk-curve-dot {
+  fill: #baff39;
+  stroke: #fff;
+  stroke-width: 0.7;
+  filter: drop-shadow(0 0 8px rgba(186, 255, 57, 0.95));
+  animation: risk-dot-pulse 0.8s ease-in-out infinite alternate;
+}
+
+.risk-rocket {
+  position: absolute;
+  z-index: 5;
+  width: clamp(68px, 13vw, 96px);
+  height: clamp(68px, 13vw, 96px);
+  left: 7%;
+  top: 88%;
+  transform: translate(-50%, -70%) rotate(38deg);
+  transform-origin: 50% 50%;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.42)) drop-shadow(0 0 12px rgba(255, 116, 43, 0.36));
+  pointer-events: none;
+}
+
+.risk-rocket-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: risk-rocket-bob 0.9s ease-in-out infinite alternate;
+}
+
+.risk-rocket-body {
+  fill: #f4f1ff;
+  stroke: #b9abd9;
+  stroke-width: 1.4;
+}
+
+.risk-rocket-nose {
+  fill: #ff742b;
+}
+
+.risk-rocket-belly {
+  fill: #d8d0eb;
+  opacity: 0.92;
+}
+
+.risk-rocket-stripe {
+  fill: #633dd6;
+}
+
+.risk-fin {
+  fill: #ff5b2e;
+  stroke: #d63b21;
+  stroke-width: 1;
+}
+
+.risk-window-ring {
+  fill: #352463;
+  stroke: #ff9b2f;
+  stroke-width: 2.2;
+}
+
+.risk-window {
+  fill: #75e9ff;
+}
+
+.risk-window-shine {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.9);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.risk-flame {
+  transform-origin: 60px 82px;
+  animation: risk-flame-flicker 0.16s ease-in-out infinite alternate;
+}
+
+.risk-flame-outer {
+  fill: #ff5b2e;
+  filter: drop-shadow(0 0 10px rgba(255, 91, 46, 0.9));
+}
+
+.risk-flame-inner {
+  fill: #ffe66d;
+  animation-duration: 0.11s;
+}
+
+.risk-smoke {
+  fill: rgba(190, 163, 255, 0.28);
+  animation: risk-smoke-puff 1.15s ease-in-out infinite;
+}
+
+.risk-smoke-two {
+  animation-delay: 0.18s;
+}
+
+.risk-smoke-three {
+  animation-delay: 0.34s;
+}
+
+.risk-splash {
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font-size: clamp(34px, 8vw, 72px);
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.7) rotate(-4deg);
+  text-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), 0 0 28px rgba(255, 255, 255, 0.45);
+}
+
+.risk-splash.risk-show {
+  opacity: 1;
+  transform: scale(1) rotate(-3deg);
+  animation: risk-splash-pop 0.38s cubic-bezier(0.2, 1.5, 0.35, 1);
+}
+
+.risk-splash-crashed {
+  color: #ff674d;
+}
+
+.risk-splash-cashed {
+  color: #baff39;
+}
+
+.risk-crash[data-state="crashed"] .risk-stage {
+  animation: risk-shake 0.38s linear;
+}
+
+.risk-crash[data-state="crashed"] .risk-rocket-svg {
+  animation: risk-crash-spin 0.5s ease-out forwards;
+}
+
+.risk-crash-controls,
+.risk-mines-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.risk-btn {
+  min-height: 46px;
+  border: 0;
+  border-radius: 14px;
+  padding: 0 20px;
+  font-weight: 900;
+  font-size: 16px;
+  letter-spacing: 0.01em;
+  transition: transform 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+
+.risk-btn:not(:disabled):hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.risk-btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.risk-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.46;
+  filter: saturate(0.35);
+}
+
+.risk-start {
+  flex: 0 0 34%;
+}
+
+.risk-cashout {
+  flex: 1;
+}
+
+.risk-mines {
+  padding: 10px;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 8% 12%, rgba(117, 233, 255, 0.13), transparent 30%),
+    radial-gradient(circle at 90% 2%, rgba(186, 255, 57, 0.1), transparent 28%),
+    linear-gradient(145deg, #2b1e55 0%, #19152f 60%, #100c22 100%);
+  border: 1px solid rgba(190, 163, 255, 0.22);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.risk-mines-layout {
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+}
+
+.risk-board-wrap {
+  width: min(48%, 365px);
+  display: grid;
+  place-items: center;
+  padding: 10px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(117, 233, 255, 0.12), transparent 58%),
+    rgba(11, 8, 28, 0.62);
+  border: 1px solid rgba(190, 163, 255, 0.18);
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.3);
+}
+
+.risk-board {
+  width: 100%;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 7px;
+}
+
+.risk-tile {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  overflow: hidden;
+  color: inherit;
+  background:
+    linear-gradient(145deg, rgba(113, 82, 207, 0.95), rgba(48, 33, 105, 0.98) 55%, rgba(28, 19, 65, 1));
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.28),
+    0 6px 14px rgba(0, 0, 0, 0.28);
+  transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.risk-tile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 0 30%, rgba(255, 255, 255, 0.18) 42%, transparent 55%);
+  transform: translateX(-110%);
+}
+
+.risk-tile:not(:disabled):hover {
+  transform: translateY(-2px) scale(1.03);
+  filter: brightness(1.16);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.26),
+    0 9px 18px rgba(0, 0, 0, 0.34),
+    0 0 14px rgba(117, 233, 255, 0.2);
+}
+
+.risk-tile:not(:disabled):hover::before {
+  animation: risk-tile-shine 0.62s ease;
+}
+
+.risk-tile:disabled {
+  cursor: default;
+}
+
+.risk-tile-core {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.risk-tile-glow {
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  background: rgba(186, 255, 57, 0);
+  filter: blur(8px);
+  transition: background 0.18s ease;
+}
+
+.risk-tile-icon {
+  position: relative;
+  z-index: 2;
+  width: 78%;
+  height: 78%;
+  display: grid;
+  place-items: center;
+}
+
+.risk-tile-icon::before {
+  content: "";
+  width: 28%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+  transform: rotate(45deg);
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.08);
+}
+
+.risk-revealed .risk-tile-icon::before {
+  display: none;
+}
+
+.risk-tile.risk-safe {
+  background:
+    radial-gradient(circle at 50% 38%, rgba(117, 233, 255, 0.42), transparent 48%),
+    linear-gradient(145deg, #1d756f, #173f5d 60%, #14243f);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+    0 0 18px rgba(117, 233, 255, 0.28);
+}
+
+.risk-tile.risk-safe .risk-tile-glow {
+  background: rgba(117, 233, 255, 0.34);
+}
+
+.risk-tile.risk-dim {
+  filter: saturate(0.55) brightness(0.68);
+}
+
+.risk-tile.risk-mine-hit,
+.risk-tile.risk-mine-shown {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 103, 77, 0.48), transparent 55%),
+    linear-gradient(145deg, #5c1732, #301027 62%, #170b1c);
+}
+
+.risk-tile.risk-mine-hit {
+  animation: risk-mine-blast 0.48s ease-out;
+  box-shadow: 0 0 24px rgba(255, 103, 77, 0.7), inset 0 0 18px rgba(255, 103, 77, 0.4);
+}
+
+.risk-tile.risk-mine-shown {
+  filter: brightness(0.8);
+}
+
+.risk-gem-svg,
+.risk-mine-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+
+.risk-gem-svg {
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.38)) drop-shadow(0 0 9px rgba(117, 233, 255, 0.42));
+  animation: risk-gem-pop 0.36s cubic-bezier(0.2, 1.45, 0.35, 1);
+}
+
+.risk-gem-shadow {
+  fill: #108bb2;
+}
+
+.risk-gem-face-a {
+  fill: #a9f7ff;
+}
+
+.risk-gem-face-b {
+  fill: #57dfff;
+}
+
+.risk-gem-face-c {
+  fill: #2fb9e9;
+}
+
+.risk-gem-face-d {
+  fill: #24a4db;
+}
+
+.risk-gem-face-e {
+  fill: #087cae;
+}
+
+.risk-gem-lines {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.58);
+  stroke-width: 1.3;
+}
+
+.risk-mine-svg {
+  filter: drop-shadow(0 4px 7px rgba(0, 0, 0, 0.44)) drop-shadow(0 0 9px rgba(255, 103, 77, 0.5));
+  animation: risk-gem-pop 0.3s ease-out;
+}
+
+.risk-mine-spikes path {
+  fill: #221332;
+  stroke: #71437e;
+  stroke-width: 1;
+}
+
+.risk-mine-body {
+  fill: #21142f;
+  stroke: #805089;
+  stroke-width: 2;
+}
+
+.risk-mine-core {
+  fill: #ff674d;
+  stroke: #ffd2c6;
+  stroke-width: 1.6;
+  animation: risk-dot-pulse 0.5s ease-in-out infinite alternate;
+}
+
+.risk-mine-glint {
+  fill: rgba(255, 255, 255, 0.42);
+}
+
+.risk-mines-panel {
+  flex: 1;
+  min-width: 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.risk-picker,
+.risk-mine-stats,
+.risk-next,
+.risk-mine-status {
+  border-radius: 15px;
+  background: rgba(12, 9, 30, 0.64);
+  border: 1px solid rgba(190, 163, 255, 0.17);
+  box-shadow: inset 0 0 20px rgba(100, 65, 190, 0.13);
+}
+
+.risk-picker {
+  padding: 9px;
+}
+
+.risk-mine-options {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.risk-mine-option {
+  height: 34px;
+  border: 1px solid rgba(190, 163, 255, 0.26);
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 800;
+  background: rgba(73, 49, 145, 0.54);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.risk-mine-option:not(:disabled):hover {
+  transform: translateY(-1px);
+  background: rgba(96, 65, 181, 0.78);
+}
+
+.risk-mine-option.risk-active {
+  color: #111;
+  background: #baff39;
+  border-color: #d9ff8d;
+  box-shadow: 0 0 15px rgba(186, 255, 57, 0.3);
+}
+
+.risk-mine-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.risk-mine-stats {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr 1.1fr;
+  gap: 1px;
+  overflow: hidden;
+}
+
+.risk-mine-stats div {
+  min-width: 0;
+  padding: 10px 5px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.risk-mine-stats span {
+  display: block;
+  color: #a99bd7;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.risk-mine-stats strong {
+  display: block;
+  margin-top: 3px;
+  color: #fff;
+  font-size: clamp(14px, 2vw, 20px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.risk-mine-multiplier {
+  color: #baff39 !important;
+  text-shadow: 0 0 13px rgba(186, 255, 57, 0.35);
+}
+
+.risk-next,
+.risk-mine-status {
+  padding: 9px 11px;
+  color: #cfc5ee;
+  font-size: 13px;
+}
+
+.risk-next strong {
+  color: #75e9ff;
+}
+
+.risk-mine-status {
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  font-weight: 700;
+}
+
+.risk-mines-actions {
+  margin-top: auto;
+}
+
+.risk-mines-start,
+.risk-mines-cashout {
+  flex: 1;
+  padding: 0 12px;
+}
+
+@media (max-width: 640px) {
+  .risk-crash {
+    padding: 8px;
+    border-radius: 18px;
+  }
+
+  .risk-crash-hud {
+    grid-template-columns: 1.2fr 1fr;
+    gap: 6px;
+    margin-bottom: 6px;
+  }
+
+  .risk-hud-card {
+    min-height: 49px;
+    padding: 7px 9px;
+    border-radius: 13px;
+  }
+
+  .risk-hud-status {
+    display: none;
+  }
+
+  .risk-stage {
+    height: 205px;
+    border-radius: 15px;
+  }
+
+  .risk-crash-controls {
+    margin-top: 7px;
+    gap: 7px;
+  }
+
+  .risk-btn {
+    min-height: 43px;
+    padding: 0 12px;
+    font-size: 14px;
+    border-radius: 12px;
+  }
+
+  .risk-mines {
+    padding: 8px;
+    border-radius: 18px;
+  }
+
+  .risk-mines-layout {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .risk-board-wrap {
+    width: 100%;
+    padding: 7px;
+    border-radius: 15px;
+  }
+
+  .risk-board {
+    width: min(205px, calc(100vw - 70px));
+    gap: 5px;
+  }
+
+  .risk-tile {
+    border-radius: 9px;
+  }
+
+  .risk-mines-panel {
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .risk-picker {
+    padding: 7px;
+  }
+
+  .risk-mine-options {
+    gap: 4px;
+    margin-top: 5px;
+  }
+
+  .risk-mine-option {
+    height: 29px;
+    border-radius: 8px;
+    font-size: 12px;
+  }
+
+  .risk-mine-stats div {
+    padding: 7px 6px;
+  }
+
+  .risk-mine-stats span {
+    font-size: 8px;
+  }
+
+  .risk-mine-stats strong {
+    font-size: 12px;
+  }
+
+  .risk-next,
+  .risk-mine-status {
+    padding: 6px 8px;
+    font-size: 11px;
+  }
+
+  .risk-mine-status {
+    min-height: 29px;
+  }
+
+  .risk-mines-actions {
+    margin-top: 0;
+    gap: 7px;
+  }
+}
+
+@media (max-width: 380px) {
+  .risk-stage {
+    height: 188px;
+  }
+
+  .risk-board {
+    width: min(188px, calc(100vw - 62px));
+  }
+
+  .risk-crash-controls,
+  .risk-mines-actions {
+    gap: 6px;
+  }
+
+  .risk-btn {
+    font-size: 13px;
+    padding: 0 9px;
+  }
+}
+
+@keyframes risk-aurora {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes risk-stars-drift {
+  to { background-position: -100px 12px, -80px 55px, -120px 90px; }
+}
+
+@keyframes risk-flame-flicker {
+  from { transform: scaleY(0.88) scaleX(1.05); opacity: 0.82; }
+  to { transform: scaleY(1.13) scaleX(0.9); opacity: 1; }
+}
+
+@keyframes risk-smoke-puff {
+  0% { transform: scale(0.45); opacity: 0.38; }
+  70% { opacity: 0.18; }
+  100% { transform: scale(1.45) translateY(7px); opacity: 0; }
+}
+
+@keyframes risk-rocket-bob {
+  from { transform: translateY(-1px); }
+  to { transform: translateY(2px); }
+}
+
+@keyframes risk-dot-pulse {
+  from { opacity: 0.72; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes risk-splash-pop {
+  0% { opacity: 0; transform: scale(0.55) rotate(-8deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-3deg); }
+}
+
+@keyframes risk-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-7px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(3px); }
+}
+
+@keyframes risk-crash-spin {
+  to { transform: rotate(100deg) scale(0.76); opacity: 0.55; }
+}
+
+@keyframes risk-tile-shine {
+  to { transform: translateX(110%); }
+}
+
+@keyframes risk-gem-pop {
+  0% { transform: scale(0.35) rotate(-16deg); opacity: 0; }
+  75% { transform: scale(1.12) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+@keyframes risk-mine-blast {
+  0% { transform: scale(1); filter: brightness(1); }
+  40% { transform: scale(1.16); filter: brightness(1.8); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
